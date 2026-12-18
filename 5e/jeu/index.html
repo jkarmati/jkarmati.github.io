@@ -754,7 +754,7 @@ function suivante(){
 function poserQuestion(){
   P.phase='question'; P.t0=Date.now(); if(!ecouteRep) ecouterQuestion();
   $('qtexte').className=''; $('qtexte').innerHTML=P.q.q.map(maths).join('<br>');
-  const duree = P.manche===3?45:20; let reste=duree;
+  const duree = 45; let reste=duree;
   const dessine=()=>{ let h=''; for(let i=0;i<20;i++) h+='<span class="'+(i<Math.ceil(reste/duree*20)?'':'off')+'"></span>'; $('chrono').innerHTML=h+'<b>'+reste+' s</b>'; };
   dessine(); clearInterval(minuteur);
   minuteur=setInterval(()=>{ reste--; dessine(); if(reste<=0) arreter(); },1000);
