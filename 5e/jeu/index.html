@@ -659,7 +659,7 @@ let peer, conns=[], P=null, minuteur=null;
 function sequence(manche){
   const s=[];
   if(manche===1){ for(const code of ['F1','F2']) for(const c of BANQUE.chapitres) s.push({chap:c.n, code}); }
-  if(manche===2){ for(const d of [1,2,3,4]) for(const [n,code] of BANQUE.duels[d]) s.push({chap:n, code, duel:d}); }
+  if(manche===2){ for(let r=0;r<4;r++) s.push({tour:r+1, duels:[1,2,3,4].map(d=>({chap:BANQUE.duels[d][r][0], code:BANQUE.duels[d][r][1], duel:d}))}); }
   if(manche===3){ for(const code of ['D1','D2']) for(const c of BANQUE.chapitres) s.push({chap:c.n, code}); }
   return s;
 }
@@ -698,6 +698,14 @@ function ecouterQuestion(){
   ecouteRep=R(P.code+'/rep/'+qid()); ecouteMise=R(P.code+'/mise/'+qid());
   FB.onValue(ecouteRep, snap=>{
     const v=snap.val()||{};
+    if(P.manche===2){
+      for(let d=1;d<=4;d++) for(let i=1;i<=4;i++){ const r=v['d'+d+'i'+i]; P.rep2[d]=P.rep2[d]||{}; P.verdict2[d]=P.verdict2[d]||{};
+        if(r && !P.rep2[d][i] && P.phase==='question'){ P.rep2[d][i]={texte:String(r.texte).slice(0,80), t:r.t}; P.verdict2[d][i]=verifier(P.qs[d-1], r.texte); } }
+      majIlots(); publier();
+      const attendus=new Set(Object.values(P.joueurs||{}).filter(j=>j).map(j=>'d'+j.num+'i'+j.ilot));
+      if(P.phase==='question' && attendus.size && [...attendus].every(k=>v[k])) arreter();
+      return;
+    }
     for(let i=1;i<=4;i++){ const r=v[i]; if(r && !P.rep[i] && P.phase==='question'){ P.rep[i]={texte:String(r.texte).slice(0,80), t:r.t, num:r.num}; P.verdict[i]=verifier(P.q, r.texte); } }
     majIlots(); publier();
     if(P.phase==='question' && [1,2,3,4].every(i=>P.rep[i])) arreter();
@@ -716,6 +724,12 @@ function publier(){
     e.reps={}; e.mises={};
     for(let i=1;i<=4;i++){ if(P.rep[i]) e.reps['a'+i]=P.rep[i].texte; if(P.mise[i]) e.mises['a'+i]=P.mise[i]; }
     if(P.phase==='review' && P.valide){ e.reponse=P.q.r; e.justes={}; for(let i=1;i<=4;i++) e.justes['a'+i]=!!P.verdict[i]; }
+    if(P.manche===2 && P.qs){
+      e.q2={}; e.reps2={}; e.justes2={}; e.reponses2={};
+      for(let d=1;d<=4;d++){ const q=P.qs[d-1]; e.q2['d'+d]={lignes:q.q, chap:q.chap, titre:q.titre};
+        for(let i=1;i<=4;i++){ const r=(P.rep2[d]||{})[i]; if(r) e.reps2['d'+d+'i'+i]=r.texte; if(P.phase==='review'&&P.valide) e.justes2['d'+d+'i'+i]=!!(P.verdict2[d]||{})[i]; }
+        if(P.phase==='review'&&P.valide) e.reponses2['d'+d]=q.r; }
+    }
   }
   FB.set(R(P.code+'/etat'), e).catch(err=>log('Erreur : '+err.message));
 }
@@ -726,8 +740,8 @@ function lancerManche(m){
   ecranManche();
 }
 const REGLES = {
- 1:['Manche 1 – Réponse éclair','Tout l’îlot cherche ensemble ; un seul ordinateur répond pour l’îlot.','Réponse juste : 1 case. Première réponse juste : 2 cases.'],
- 2:['Manche 2 – Les duels','Seuls les élèves qui ont le numéro du duel répondent, chacun seul.','Réponse juste : 1 case pour l’îlot. Premier duelliste juste : 2 cases.'],
+ 1:['Manche 1 – Réponse éclair','Tout l’îlot cherche ensemble ; un seul ordinateur répond pour l’îlot, le premier envoi compte.','Réponse juste : 1 case. Première réponse juste : 2 cases.'],
+ 2:['Manche 2 – Les duels','Les 4 duels se jouent en même temps : chaque élève a sa question et répond seul.','Chaque réponse juste : 1 case pour l’îlot. Le plus rapide de chaque duel : 1 case de plus.'],
  3:['Manche 3 – Les défis avec mise','Avant la question, l’îlot mise 1, 2 ou 3.','Juste : on avance de la mise (+1 pour le premier). Faux : on recule, sans passer sous un palier.']};
 function ecranManche(){
   P.phase='intro'; $('qtag').classList.add('cache');
@@ -739,10 +753,11 @@ function ecranManche(){
 function suivante(){
   P.idx++;
   if(P.idx>=P.seq.length){ if(P.manche<3){ P.manche++; P.seq=sequence(P.manche); P.idx=-1; ecranManche(); } else fin(); return; }
-  P.q = question(P.seq[P.idx]); P.rep={}; P.verdict={}; P.premier=null; P.valide=false; P.mise={};
+  P.rep={}; P.verdict={}; P.premier=null; P.valide=false; P.mise={}; P.rep2={}; P.verdict2={}; P.premier2={};
+  if(P.manche===2){ P.qs=P.seq[P.idx].duels.map(question); P.q=P.qs[0]; } else { P.qs=null; P.q = question(P.seq[P.idx]); }
   ecouterQuestion();
   $('qtag').classList.remove('cache');
-  $('qtag').textContent = (P.manche===2?'Duel '+P.q.duel+' · ':'')+'Chapitre '+P.q.chap+' · '+P.q.titre;
+  $('qtag').textContent = P.manche===2 ? 'Tour '+(P.idx+1)+' sur 4 · les 4 duels en même temps' : 'Chapitre '+P.q.chap+' · '+P.q.titre;
   $('qrep').textContent='';
   if(P.manche===3){
     P.phase='mise';
@@ -753,7 +768,9 @@ function suivante(){
 }
 function poserQuestion(){
   P.phase='question'; P.t0=Date.now(); if(!ecouteRep) ecouterQuestion();
-  $('qtexte').className=''; $('qtexte').innerHTML=P.q.q.map(maths).join('<br>');
+  $('qtexte').className='';
+  if(P.manche===2) $('qtexte').innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:19px;text-align:left">'+P.qs.map(q=>'<div style="border:2px solid var(--cyan);border-radius:12px;padding:8px"><b style="color:var(--ambre)">Duel '+q.duel+' (n° '+q.duel+')</b> · <small>ch. '+q.chap+'</small><br>'+q.q.map(maths).join('<br>')+'</div>').join('')+'</div>';
+  else $('qtexte').innerHTML=P.q.q.map(maths).join('<br>');
   const duree = 45; let reste=duree;
   const dessine=()=>{ let h=''; for(let i=0;i<20;i++) h+='<span class="'+(i<Math.ceil(reste/duree*20)?'':'off')+'"></span>'; $('chrono').innerHTML=h+'<b>'+reste+' s</b>'; };
   dessine(); clearInterval(minuteur);
@@ -763,13 +780,17 @@ function poserQuestion(){
 function arreter(){
   clearInterval(minuteur); if(P.phase!=='question') return;
   P.phase='review';
-  $('qrep').innerHTML='Réponse : <b style="color:var(--ambre)">'+maths(P.q.r)+'</b><br><span style="font-size:18px">'+maths(P.q.j)+'</span>';
+  if(P.manche===2) $('qrep').innerHTML=P.qs.map(q=>'Duel '+q.duel+' : <b style="color:var(--ambre)">'+maths(q.r)+'</b>').join(' &nbsp;·&nbsp; ');
+  else $('qrep').innerHTML='Réponse : <b style="color:var(--ambre)">'+maths(P.q.r)+'</b><br><span style="font-size:18px">'+maths(P.q.j)+'</span>';
   calculPremier(); majIlots(); majCommandes(); diffuser();
 }
 function calculPremier(){
+  if(P.manche===2){ for(let d=1;d<=4;d++){ let best=null; for(let i=1;i<=4;i++){ const r=(P.rep2[d]||{})[i]; if(r && P.verdict2[d][i] && (best===null || r.t<P.rep2[d][best].t)) best=i; } P.premier2[d]=best; } return; }
   let best=null; for(let i=1;i<=4;i++) if(P.verdict[i] && P.rep[i] && (best===null || P.rep[i].t<P.rep[best].t)) best=i;
   P.premier=best;
 }
+function basculer2(d, i, v){ if(P.valide) return; P.verdict2[d]=P.verdict2[d]||{}; P.verdict2[d][i]=v; if(!v && P.premier2[d]===i) P.premier2[d]=null; if(v && !P.premier2[d]) P.premier2[d]=i; majIlots(); }
+function choisirPremier2(d, i){ if(P.valide || !(P.verdict2[d]||{})[i]) return; P.premier2[d]=i; majIlots(); }
 function basculer(i, v){ if(P.valide) return; P.verdict[i]=v; if(P.premier===i && !v) P.premier=null; if(v && P.premier===null) P.premier=i; majIlots(); }
 function choisirPremier(i){ if(P.valide||!P.verdict[i]) return; P.premier=i; majIlots(); }
 function palierDe(p){ return Math.floor(p/10)*10; }
@@ -777,7 +798,8 @@ function valider(){
   if(P.valide) return;
   for(let i=1;i<=4;i++){
     const juste=!!P.verdict[i], bonus=(P.premier===i)?1:0;
-    if(P.manche===3){
+    if(P.manche===2){ for(let d=1;d<=4;d++){ if((P.verdict2[d]||{})[i]) P.pos[i]+=1+(P.premier2[d]===i?1:0); } }
+    else if(P.manche===3){
       const m=P.mise[i]||1, pal=palierDe(P.pos[i]);
       if(juste) P.pos[i]+=m+bonus; else P.pos[i]=Math.max(pal, P.pos[i]-m);
     } else if(juste) P.pos[i]+=1+bonus;
@@ -806,11 +828,22 @@ function majIlots(){
     if(P.phase==='mise') rep = P.mise[i] ? '<span style="color:var(--vert)">Mise reçue</span>' : 'mise…';
     let mise = (P.manche===3 && (P.phase==='question'||P.phase==='review') ) ? '<div class="etat">Mise : <b style="color:var(--ambre)">'+(P.mise[i]||'1 (par défaut)')+'</b></div>' : '';
     let verdict='';
-    if(P.phase==='review' && !P.valide){
+    if(P.manche===2 && P.qs && (P.phase==='question'||P.phase==='review')){
+      rep='';
+      for(let d=1;d<=4;d++){ const r=(P.rep2[d]||{})[i]; const ok=(P.verdict2[d]||{})[i];
+        let ligne='<div style="font-size:15px;text-align:left;margin:3px 0"><b>n° '+d+'</b> : ';
+        if(P.phase==='question') ligne+= r?'<span style="color:var(--vert)">reçue</span>':'…';
+        else { ligne+= r?esc(r.texte):'<i>rien</i>';
+          if(!P.valide) ligne+=' <button class="btn petit '+(ok?'on':'sec')+'" style="padding:2px 6px" onclick="basculer2('+d+','+i+',true)">J</button><button class="btn petit '+(!ok?'on':'sec')+'" style="padding:2px 6px" onclick="basculer2('+d+','+i+',false)">F</button><button class="btn petit '+(P.premier2[d]===i?'on':'sec')+'" style="padding:2px 6px" onclick="choisirPremier2('+d+','+i+')">1er</button>';
+          else ligne+=' – '+(ok?'juste':'faux')+(P.premier2[d]===i?' · 1er':''); }
+        rep+=ligne+'</div>'; }
+      if(P.phase==='review') cls='ilot';
+    }
+    if(P.phase==='review' && !P.valide && P.manche!==2){
       verdict='<div class="verdict"><button class="btn petit '+(P.verdict[i]?'on':'sec')+'" onclick="basculer('+i+',true)">Juste</button><button class="btn petit '+(!P.verdict[i]?'on':'sec')+'" onclick="basculer('+i+',false)">Faux</button>'
         +'<button class="btn petit '+(P.premier===i?'on':'sec')+'" onclick="choisirPremier('+i+')">1er</button></div>';
     }
-    if(P.phase==='review' && P.valide) verdict='<div class="etat">'+(P.verdict[i]?'Juste':'Faux')+(P.premier===i?' · premier':'')+'</div>';
+    if(P.phase==='review' && P.valide && P.manche!==2) verdict='<div class="etat">'+(P.verdict[i]?'Juste':'Faux')+(P.premier===i?' · premier':'')+'</div>';
     h+='<div class="'+cls+'"><h3>ÎLOT '+i+'</h3><div class="pos">'+P.pos[i]+'</div><div class="etat">'+js.length+' élève(s) connecté(s)</div>'+mise+'<div class="rep">'+rep+'</div>'+verdict+'</div>';
   }
   $('pilots').innerHTML=h;
@@ -852,6 +885,10 @@ async function connecterEleve(){
       const v=snap.val(); if(!v) return;
       const pos={1:v.pos.a1,2:v.pos.a2,3:v.pos.a3,4:v.pos.a4};
       const r=v.reps||{}, m=v.mises||{}, j=v.justes||{};
+      if(v.manche===2 && v.q2){ const k='d'+E.num+'i'+E.ilot, mq=v.q2['d'+E.num]; const r2=v.reps2||{}, j2=v.justes2||{}, rp=v.reponses2||{};
+        E.etat={phase:v.phase, manche:2, qid:v.qid, pos, q:{lignes:mq.lignes, chap:mq.chap, titre:mq.titre, duel:E.num}, peut:true,
+          dejaRep: r2[k]!==undefined ? r2[k] : null, dejaMise:null, reponse: v.valide ? rp['d'+E.num] : undefined, juste: !!j2[k], cle:k};
+        afficherEleve(); return; }
       E.etat={phase:v.phase, manche:v.manche, qid:v.qid, pos, q:v.q?{lignes:v.q.lignes, chap:v.q.chap, titre:v.q.titre, duel:v.q.duel||null}:null,
         peut: v.manche===2 ? (v.q && E.num===v.q.duel) : true,
         dejaRep: r['a'+E.ilot]!==undefined ? r['a'+E.ilot] : null, dejaMise: m['a'+E.ilot]||null,
@@ -895,7 +932,7 @@ function afficherEleve(){
 }
 function ajoute(s){ const i=$('erep'); i.value+=s; i.focus(); }
 function repondre(){ const v=$('erep').value.trim(); if(!v || !E.etat || E.etat.phase!=='question') return;
-  FB.runTransaction(R(E.code+'/rep/'+E.etat.qid+'/'+E.ilot), cur => cur ? undefined : {texte:v.slice(0,80), num:E.num, t:FB.serverTimestamp()}); }
+  FB.runTransaction(R(E.code+'/rep/'+E.etat.qid+'/'+(E.etat.manche===2?E.etat.cle:E.ilot)), cur => cur ? undefined : {texte:v.slice(0,80), num:E.num, t:FB.serverTimestamp()}); }
 function miser(v){ if(!E.etat || E.etat.phase!=='mise') return; FB.runTransaction(R(E.code+'/mise/'+E.etat.qid+'/'+E.ilot), cur => cur ? undefined : v); }
 if(PARAMS.get('code')) $('jcode').value=PARAMS.get('code');
 </script>
