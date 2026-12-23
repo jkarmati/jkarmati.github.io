@@ -115,7 +115,9 @@ footer select{font:600 15px Nunito,sans-serif;color:var(--ink);background:var(--
 #pteam{font:400 30px/1.1 "Lilita One",sans-serif}#pq{font-size:20px;max-width:30ch;min-height:1.5em}
 #bz{width:min(74vw,46svh,340px);aspect-ratio:1;border-radius:50%;font:400 clamp(44px,13vw,76px)/1 "Lilita One",sans-serif;box-shadow:0 12px 0 #0008;touch-action:manipulation}
 #bz.ta{background:var(--a)}#bz.tb{background:var(--b)}#bz:disabled{opacity:.3}#bz.win{background:var(--go);opacity:1;animation:pulse .6s ease-in-out infinite alternate}
-@keyframes pulse{to{transform:scale(1.06)}}#pst{font-size:19px;min-height:1.5em}#psc{color:var(--soft)}
+@keyframes pulse{to{transform:scale(1.06)}}
+#pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,480px)}#pgrid:empty{display:none}#pgrid.cells{grid-template-columns:repeat(3,minmax(0,1fr))}#pgrid.cells button{font-size:14px;overflow-wrap:normal;hyphens:auto;padding:8px 4px}
+#pgrid button{min-height:64px;font-size:18px;overflow-wrap:anywhere}#pgrid button:last-child:nth-child(odd):not(.cells *){grid-column:1/-1}#pans{font-size:30px}#pst{font-size:19px;min-height:1.5em}#psc{color:var(--soft)}
 </style>
 <main id="m" aria-live="polite"></main>
 <footer>
@@ -126,10 +128,10 @@ footer select{font:600 15px Nunito,sans-serif;color:var(--ink);background:var(--
 <button class="lite play" id="quit">Quitter la partie</button>
 </footer>
 
-<dialog id="tel"><h2>Buzzers sur téléphones</h2><p class="info">Chaque joueur scanne le code avec son téléphone, choisit son équipe, et son écran devient un buzzer.</p>
+<dialog id="tel"><h2>Buzzers sur téléphones</h2><p class="info">Chaque joueur, présentateur compris, scanne le code et choisit son équipe. Les téléphones affichent les mêmes questions et propositions que l'écran : on buzze et on répond directement dessus.</p>
 <div id="qr"></div><p>Code de la salle</p><p class="code" id="code">…</p><p id="url"></p><p id="tmsg" role="status"></p><p id="tcount"></p>
 <div class="row"><button class="go" id="tclose">Retour au jeu</button></div></dialog>
-<div id="phone"><p id="pteam"></p><p id="pq"></p><button id="bz" disabled>Buzz !</button><p id="pst">Connexion à la salle…</p>
+<div id="phone"><p id="pteam"></p><p id="pq"></p><p id="pans" class="big ans"></p><button id="bz" disabled hidden>Buzz !</button><div id="pgrid"></div><p id="pst">Connexion à la salle…</p>
 <div class="row" id="pchoose" hidden><button class="ta" id="c0">Équipe Tente</button><button class="tb" id="c1">Équipe Caravane</button></div>
 <p id="psc"></p><button class="lite" id="pchg" hidden>Changer d'équipe</button></div>
 <dialog id="ed"><form>
@@ -251,7 +253,7 @@ function render(){
   m.innerHTML=step(S.i,S.q[1].length)+`<h2>${esc(q.q)}</h2>`+(S.done?`<p class="big ans">${q.ok?'Vrai !':'Bobard !'}</p><p class="info">${esc(q.why)}</p><p>${T(S.turn)} ${S.got>0?'gagne '+S.got:'perd '+-S.got} sardine${Math.abs(S.got)>1?'s':''}.</p><div class="row">${B('next','Suite','go')}</div>`:
   `<p class="info">${S.bet?`Mise de ${T(S.turn)} : ${S.bet}. Alors ?`:`${T(S.turn)}, combien de sardines ?`}</p>`+(S.bet?`<div class="opts">${B('tf:1','Vrai','go')}${B('tf:0','Bobard','go')}</div>`:`<div class="row">${[1,2,3].map(n=>B('bet:'+n,'Miser '+n,cls(S.turn))).join('')}</div>`))}
  if(S.r==2){const Q=S.q[2];if(S.cell===null){const th=[...new Set(Q.map(q=>q.t))];
-  m.innerHTML=`<h2>${T(S.turn)} choisit un sentier</h2><div class="map" style="--n:${Math.min(th.length,innerWidth<600?3:5)}">${th.map(t=>`<div><h3>${esc(t)}</h3>${Q.map((q,k)=>[q,k]).filter(x=>x[0].t==t).sort((x,y)=>x[0].n-y[0].n).map(([q,k])=>B('cell:'+k,q.n,cls(S.turn),(q.used?'disabled ':'')+`aria-label="${esc(t)}, ${q.n} points"`)).join('')}</div>`).join('')}</div>`}
+  m.innerHTML=`<h2>${T(S.turn)} choisit un sentier</h2><div class="map" style="--n:${Math.min(th.length,innerWidth<600?3:5)}">${th.map(t=>`<div><h3>${esc(t)}</h3>${Q.map((q,k)=>[q,k]).filter(x=>x[0].t==t).sort((x,y)=>x[0].n-y[0].n).map(([q,k])=>B('cell:'+k,q.n,cls(S.turn),(q.used?'disabled ':'')+`aria-label="${esc(t)}, ${q.n} sardine${q.n>1?'s':''}"`)).join('')}</div>`).join('')}</div>`}
   else{const q=Q[S.cell];m.innerHTML=`<p class="info">${esc(q.t)}, ${q.n} sardine${q.n>1?'s':''}. Réponse de ${T(S.turn)} d'abord.</p><h2>${esc(q.q)}</h2>`+(S.done?`<p class="big ans">${esc(q.a)}</p><p class="info">Qui a trouvé ?</p><div class="row">${[0,1].map(t=>B('win:'+t,T(t),cls(t))).join('')}${B('win:2','Personne')}</div>`:`<div class="row">${B('show','Voir la réponse','go')}</div>`)}}
  if(S.r==3){const q=S.q[3][S.turn][S.i];
   m.innerHTML=S.v=='ready'?`<h2>${T(S.turn)}, autour du feu !</h2><p class="info">Le chrono démarre dès que vous touchez le bouton.</p><div class="row">${B('run','Lancer les 45 secondes','go')}</div>`:
@@ -260,7 +262,7 @@ function render(){
 }
 function stop(){clearInterval(tick);tick=null}
 function over(){stop();S.v='over';S.left=0;beep(220,.5);beep(165,.7,.2);draw()}
-function run(){stop();let last=performance.now();tick=setInterval(()=>{const n=performance.now();if($('ed').open){last=n;return}S.left-=(n-last)/1000;last=n;if(S.left<=0)return over();const t=$('t');if(t)t.textContent=Math.ceil(S.left)+' s';$('flame').style.setProperty('--f',.15+.85*S.left/45)},200)}
+function run(){stop();let last=performance.now();tick=setInterval(()=>{const n=performance.now();if($('ed').open){last=n;return}S.left-=(n-last)/1000;last=n;if(S.left<=0)return over();const t=$('t'),sec=Math.ceil(S.left)+' s';if(t&&t.textContent!=sec){t.textContent=sec;cast()}$('flame').style.setProperty('--f',.15+.85*S.left/45)},200)}
 function nextRound(){S.r++;S.i=0;S.turn=0;S.hand=null;S.bad=[];S.out=[];S.done=false;S.bet=0;S.cell=null;S.v=S.r>3?'end':'intro';if(S.v=='end'){S.r=3;good();beep(1175,.5,.3)}}
 const A={
  start(){last='';if($('n0')){names[0]=$('n0').value.trim()||'Équipe Tente';names[1]=$('n1').value.trim()||'Équipe Caravane';put('sardines-n',names)}hist=[];S=fresh()},
@@ -320,8 +322,11 @@ const PID=c=>'nuit-sardines-'+c.toLowerCase(),OPT=window.PEER_OPT||{},salle=new 
 let peer=null,room='',conns=[];
 const tmsg=t=>$('tmsg').textContent=t;
 function count(){const n=t=>conns.filter(c=>c.team===t).length;$('tcount').textContent=conns.length?`Connectés : ${n(0)} ${names[0]}, ${n(1)} ${names[1]}`:'Aucun téléphone connecté pour l\'instant.'}
-function pstate(){const o={t:'st',names,s:S?S.s:[0,0],mode:'wait',hand:null,q:'',tour:S?R[S.r][0]:''};
- if(S&&S.r==0&&S.v=='play'){o.q=S.q[0][S.i].q;o.id=S.i;if(!S.done){if(S.hand===null)o.mode='buzz';else{o.mode='hand';o.hand=S.hand}}}return o}
+const OK=/^(buzz:|opt:|bet:|tf:|cell:|fast:|run$)/,skey=()=>S?[S.r,S.i,S.v,S.turn,S.cell,S.done,S.hand,S.bet,S.bad.length].join():'';
+function pstate(){const o={t:'st',names,s:S?S.s:[0,0],tour:S?R[S.r][0]:'',h:'',ans:'',b:[],act:null,k:skey(),left:S&&S.v=='run'?Math.ceil(S.left):null};
+ if(S&&S.v!='intro'&&S.v!='end'){o.h=m.querySelector('h2')?.textContent||'';o.ans=m.querySelector('.ans')?.textContent||'';o.act=S.r==0?S.hand:S.turn;
+  o.b=[...m.querySelectorAll('[data-a]')].filter(x=>OK.test(x.dataset.a)).map(x=>({a:x.dataset.a,l:x.getAttribute('aria-label')||x.textContent,d:x.disabled}))}
+ if(S&&S.v=='end')o.h=m.querySelector('h2')?.textContent||'';return o}
 function cast(){if(!conns.length)return;const o=pstate();conns.forEach(c=>{try{c.send(o)}catch{}})}
 function showRoom(){const u=location.href.split(/[?#]/)[0]+'?salle='+room;$('code').textContent=room;$('url').textContent=u;$('qr').innerHTML='';
  try{new QRCode($('qr'),{text:u,width:200,height:200})}catch{$('qr').hidden=true}tmsg('');count()}
@@ -335,21 +340,29 @@ function openRoom(n=0){if(!$('tel').open)$('tel').showModal();if(peer&&room)retu
  peer.on('error',e=>{if(e.type=='unavailable-id'){peer.destroy();peer=null;openRoom()}else if(e.type!='peer-unavailable')tmsg(room?'Connexion instable, nouvel essai…':'Les buzzers ne marchent pas ici ('+e.type+') : ouvre le jeu depuis son adresse en ligne.')})}
 function fromPhone(c,d){if(!d||typeof d!='object')return;
  if(d.t=='team'&&(d.team===0||d.team===1)){c.team=d.team;count();c.send(pstate())}
- if(d.t=='buzz'&&(c.team===0||c.team===1)&&S&&S.r==0&&S.v=='play'&&!S.done&&S.hand===null&&d.id===S.i)act('buzz:'+c.team)}
+ if(d.t=='act'&&S&&(c.team===0||c.team===1)&&d.k===skey()&&typeof d.a=='string'&&OK.test(d.a)){
+  const b=[...m.querySelectorAll('[data-a]')].find(x=>x.dataset.a===d.a&&!x.disabled);if(!b)return;
+  if(d.a.startsWith('buzz:')?d.a!=='buzz:'+c.team:c.team!==(S.r==0?S.hand:S.turn))return;act(d.a)}}
 $('phones').onclick=()=>openRoom();$('tclose').onclick=()=>$('tel').close();
 if(salle){document.documentElement.classList.add('tel');let pc=null,st={},team=null,won=-1;try{team=JSON.parse(sessionStorage.getItem('sardines-eq'))}catch{}
  const pst=t=>$('pst').textContent=t;
  function pdraw(){const nm=st.names||names;$('c0').textContent=nm[0];$('c1').textContent=nm[1];const choose=team!==0&&team!==1;
-  $('pchoose').hidden=!choose||!pc;$('bz').hidden=choose;$('pchg').hidden=choose;$('pteam').textContent=choose?'Choisis ton équipe':nm[team];
-  $('psc').textContent=pc?`${nm[0]} ${st.s?.[0]??0} – ${st.s?.[1]??0} ${nm[1]}`:'';if(!pc)return;
-  $('pq').textContent=choose?'':st.q||st.tour||'';if(choose)return pst('');
-  const b=$('bz');b.className=team?'tb':'ta';b.disabled=st.mode!='buzz';
-  if(st.mode=='buzz')pst('À vous de buzzer !');
-  else if(st.mode=='hand'){if(st.hand===team){b.classList.add('win');pst('Vous avez la main : répondez !');if(won!==st.id){won=st.id;try{navigator.vibrate?.(300)}catch{}beep(880,.3)}}else pst(nm[st.hand]+' a la main.')}
-  else pst(st.tour?'Regardez l\'écran.':'La partie va commencer.')}
+  $('pchoose').hidden=!choose||!pc;$('pchg').hidden=choose;$('pteam').textContent=choose?'Choisis ton équipe':nm[team];
+  $('psc').textContent=pc?`${nm[0]} ${st.s?.[0]??0} – ${st.s?.[1]??0} ${nm[1]}`:'';const bz=$('bz'),pb=$('pgrid');
+  if(!pc||choose){bz.hidden=true;pb.innerHTML='';$('pq').textContent='';$('pans').textContent='';if(choose&&pc)pst('');return}
+  $('pq').textContent=st.h||st.tour||'';$('pans').textContent=st.ans||'';
+  const mine=st.act===team,bb=(st.b||[]).find(x=>x.a==='buzz:'+team),rest=(st.b||[]).filter(x=>!x.a.startsWith('buzz:'));
+  bz.hidden=!bb;bz.className=team?'tb':'ta';bz.disabled=!bb||bb.d;
+  pb.className=rest.length&&rest.every(x=>x.a.startsWith('cell:'))?'cells':'';
+  pb.innerHTML=rest.map((x,i)=>`<button data-i="${i}" class="${/^(bet|cell)/.test(x.a)?(team?'tb':'ta'):x.a.startsWith('tf')?'go':''}" ${x.d||!mine?'disabled':''}>${esc(x.l)}</button>`).join('');
+  pb.onclick=e=>{const t=e.target.closest('button');if(t&&!t.disabled){send(rest[+t.dataset.i].a);pb.querySelectorAll('button').forEach(x=>x.disabled=true)}};
+  const go=mine&&rest.some(x=>!x.d);
+  if(go&&won!==st.k){won=st.k;try{navigator.vibrate?.(250)}catch{}beep(880,.25)}
+  pst(st.left!=null&&mine?st.left+' s':bb&&!bb.d?'À vous de buzzer !':go?'À vous de jouer !':st.act===0||st.act===1?nm[st.act]+' a la main.':st.tour?'Regardez l\'écran.':'La partie va commencer.')}
+ const send=a=>pc?.send({t:'act',a,k:st.k});
  const pick=t=>{team=t;try{sessionStorage.setItem('sardines-eq',t)}catch{}pc?.send({t:'team',team:t});pdraw()};
  $('c0').onclick=()=>pick(0);$('c1').onclick=()=>pick(1);$('pchg').onclick=()=>{team=null;pdraw()};
- $('bz').addEventListener('pointerdown',e=>{e.preventDefault();if(!pc||st.mode!='buzz')return;pc.send({t:'buzz',id:st.id});$('bz').disabled=true;beep(team?392:523,.2,0,'square')});
+ $('bz').addEventListener('pointerdown',e=>{e.preventDefault();if(!pc||$('bz').disabled)return;send('buzz:'+team);$('bz').disabled=true;beep(team?392:523,.2,0,'square')});
  function pconnect(){if(!window.Peer)return setTimeout(pconnect,300);let me;try{me=new Peer(OPT)}catch{return pst('Connexion impossible sur ce téléphone.')}
   const again=t=>{pc=null;pst(t);pdraw();setTimeout(()=>{try{me.destroy()}catch{}pconnect()},2500)};
   me.on('open',()=>{const c=me.connect(PID(salle),{reliable:true});c.on('open',()=>{pc=c;if(team===0||team===1)c.send({t:'team',team});pdraw()});
