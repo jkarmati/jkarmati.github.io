@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>La Nuit des Sardines</title>
+<meta name="claude:search" content="Jeu de quiz en français, lu à voix haute, avec buzzers sur téléphones, pour deux équipes, la Tente et la Caravane, dans un camping à la tombée du jour. Quatre manches : choix multiple au buzzer, vrai ou bobard avec mise, carte de rando par thèmes et sprint chronométré autour du feu. Les questions se modifient dans la page. Quiz télé, jeu de plateau, animation de classe ou de soirée.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#113b40;--deep:#0b2b30;--panel:#1a4d52;--ink:#f3fbf6;--soft:#b9d8d3;--a:#ff8468;--b:#8fdcf0;--go:#dff06a;--dark:#0b2b30}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100%}
+h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:800 17px/1.2 Nunito,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:48px;padding:10px 18px;cursor:pointer;box-shadow:0 4px 0 #0006}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--go);color:var(--dark)}
+button.ta{background:var(--a);color:var(--dark)}button.tb{background:var(--b);color:var(--dark)}
+button.lite{background:none;box-shadow:none;text-decoration:underline;text-underline-offset:4px;color:var(--soft);font-size:15px;padding:8px 10px}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+input,textarea{font:600 16px/1.45 Nunito,sans-serif;color:var(--ink);background:var(--deep);border:2px solid #3c7478;border-radius:12px;padding:10px 12px;width:100%}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#scene{position:relative;flex:none;height:max(150px,24svh,19vw);overflow:hidden;transition:height .4s}
+.home #scene{height:max(300px,56svh,30vw)}
+#scene svg{position:absolute;inset:0;width:100%;height:100%}
+#title{position:absolute;inset:clamp(12px,2.4svh,32px) 16px auto;text-align:center;display:none}
+.home #title{display:block}
+#title h1{font-size:clamp(38px,min(9vw,9svh),84px);color:var(--ink);text-shadow:0 5px 0 #0b2b30}
+#title p{font-size:clamp(16px,2.4vw,20px);margin-top:6px;text-shadow:0 1px 6px #0b2b30}
+.score{position:absolute;top:12px;display:flex;flex-direction:column;background:var(--a);color:var(--dark);border-radius:14px;padding:6px 14px 8px;max-width:42%;transition:transform .2s}
+.score b{font:400 38px/1 "Lilita One",sans-serif}.score span{font-weight:800;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+#sa{left:max(12px,4vw)}#sb{right:max(12px,4vw);background:var(--b);text-align:right}
+.score.on{outline:4px solid var(--go);transform:scale(1.08)}
+.home .score{display:none}
+#flame{transform-box:fill-box;transform-origin:50% 100%;transform:scale(var(--f,1));transition:transform .5s linear}
+#flame g{transform-box:fill-box;transform-origin:50% 100%;animation:fl 1s ease-in-out infinite alternate}
+@keyframes fl{to{transform:scale(1.07,.92) skewX(3deg)}}
+.lamp{opacity:.35;transition:opacity .3s}.ona #la,.onb #lb,.home .lamp{opacity:1}
+</style>
+<header id="scene">
+<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15515c"/><stop offset=".6" stop-color="#4b8d8c"/><stop offset="1" stop-color="#f2a995"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+<clipPath id="van"><path d="M706 356V262q0-50 50-50h112q46 0 54 46l12 98z"/></clipPath>
+<g id="pin"><path d="M-7 0h14v-30h-14z" fill="#3a2f35"/><path d="M0-190Q22-140 40-118 26-122 24-120 42-84 60-66 42-70 38-68 56-38 74-20 0-6-74-20-56-38-38-68-42-70-60-66-42-84-24-120-26-122-40-118-22-140 0-190z"/></g>
+</defs>
+<rect y="-900" width="1200" height="901" fill="#15515c"/><rect width="1200" height="420" fill="url(#sky)"/>
+<g fill="#f3fbf6"><circle cx="130" cy="70" r="3"/><circle cx="290" cy="130" r="2"/><circle cx="420" cy="52" r="3"/><circle cx="530" cy="150" r="2"/><circle cx="700" cy="90" r="3"/><circle cx="860" cy="46" r="2"/><circle cx="1000" cy="140" r="3"/><circle cx="1110" cy="64" r="2"/></g>
+<path d="M0 290Q130 190 260 250T520 225 780 240 1010 190 1200 265V420H0z" fill="#3f7f80"/>
+<path d="M0 330Q190 250 380 305T760 290 1200 310V420H0z" fill="#276266"/>
+<g fill="#174b4f"><use href="#pin" x="70" y="372"/><use href="#pin" transform="translate(178 362) scale(.75)"/><use href="#pin" transform="translate(290 366) scale(1.05)"/><use href="#pin" transform="translate(1000 366) scale(1.1)"/><use href="#pin" transform="translate(1090 360) scale(.8)"/><use href="#pin" x="1165" y="374"/></g>
+<path d="M0 360Q300 336 600 350T1200 354V420H0z" fill="#113b40"/>
+<ellipse cx="600" cy="346" rx="170" ry="72" fill="url(#glow)"/>
+<!-- tente -->
+<ellipse cx="420" cy="366" rx="150" ry="12" fill="#0b2b30"/>
+<path d="M280 364Q352 290 392 196q10-10 22 0 60 80 142 168z" fill="#ff8468"/>
+<path d="M392 196Q352 290 280 364h92q36-80 34-172-8-2-14 4z" fill="#d95c49"/>
+<path id="la" class="lamp" d="M406 208q-4 84-32 156h86q-42-72-54-156z" fill="#ffe3a8"/>
+<path d="M406 208q-2 90-32 156h26q14-70 6-156z" fill="#b9463c"/>
+<path d="M556 364l22 8M280 364l-20 8" stroke="#f3fbf6" stroke-width="3"/>
+<!-- caravane -->
+<ellipse cx="825" cy="370" rx="150" ry="11" fill="#0b2b30"/>
+<path d="M706 356V262q0-50 50-50h112q46 0 54 46l12 98z" fill="#eaf7f4"/>
+<g clip-path="url(#van)"><path d="M690 306h270v60H690z" fill="#62bcd6"/><path d="M690 298h270v9H690z" fill="#0b2b30"/><path d="M896 200h60v170h-30z" fill="#0b2b3033"/></g>
+<rect class="lamp" id="lb" x="730" y="238" width="62" height="44" rx="9" fill="#ffe3a8"/><rect x="730" y="238" width="62" height="44" rx="9" fill="none" stroke="#0b2b30" stroke-width="4"/>
+<path d="M761 238v44" stroke="#0b2b30" stroke-width="3"/><path d="M824 356V250q0-12 12-12h30q12 0 12 12v106z" fill="#8fdcf0" stroke="#0b2b30" stroke-width="4"/><circle cx="868" cy="304" r="4" fill="#0b2b30"/>
+<circle cx="776" cy="358" r="21" fill="#0b2b30"/><circle cx="776" cy="358" r="9" fill="#b9d8d3"/><path d="M934 352h42" stroke="#0b2b30" stroke-width="7" stroke-linecap="round"/>
+<!-- feu -->
+<g id="flame"><g><path d="M632 372c36-14 34-50 14-72-2 14-8 18-12 18 4-30-12-52-30-62 4 30-34 46-34 82 0 18 10 30 24 34z" fill="#ff8468"/><path d="M622 372c18-10 16-30 4-44-2 8-6 10-8 10 0-16-6-24-14-30 0 18-18 26-18 44 0 10 6 18 14 20z" fill="#ffe3a8"/></g></g>
+<g stroke-linecap="round" stroke-width="14"><path d="M558 384l88-14" stroke="#5b3b3a"/><path d="M644 386l-88-14" stroke="#7a4f48"/></g>
+</svg>
+<div id="title"><h1>La Nuit des Sardines</h1><p>Le quiz du camping : deux équipes, quatre manches, un seul feu.</p></div>
+<div class="score" id="sa"><span></span><b></b></div><div class="score" id="sb"><span></span><b></b></div>
+</header>
+
+<style>
+main{flex:1;width:100%;max-width:1040px;margin:auto;padding:clamp(16px,3svh,34px) 16px 12px;display:flex;flex-direction:column;gap:18px;justify-content:center;text-align:center}
+main h2{font-size:clamp(25px,4.6vw,46px)}
+main .info{color:var(--soft);font-size:clamp(16px,2vw,20px);max-width:62ch;margin-inline:auto}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:640px;margin:auto;text-align:left}
+.teams label{font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts button{min-height:clamp(60px,10svh,96px);font-size:clamp(17px,2.4vw,26px);overflow-wrap:anywhere}
+.opts button:last-child:nth-child(odd){grid-column:1/-1}.opts button:disabled{opacity:.92}.opts button.ko{opacity:.4}
+.opts button.ok{background:var(--go);color:var(--dark);opacity:1}.opts button.ko{text-decoration:line-through}
+.buzz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.buzz button{min-height:clamp(64px,11svh,110px);font:400 clamp(20px,3vw,32px)/1.1 "Lilita One",sans-serif;border-radius:999px;overflow-wrap:anywhere}
+.map{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.map div{display:grid;gap:10px;align-content:start}.map h3{font-size:clamp(16px,2.6vw,26px);overflow-wrap:anywhere;min-height:2.2em;display:grid;place-items:center}
+.map button{min-height:clamp(56px,9svh,84px);font:400 30px/1 "Lilita One",sans-serif}
+.ans{font-size:clamp(26px,5vw,48px);color:var(--go)}
+.time{font-size:44px}
+footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:4px 12px 14px}
+footer select{font:600 15px Nunito,sans-serif;color:var(--ink);background:var(--deep);border:2px solid #3c7478;border-radius:10px;padding:8px;max-width:200px;min-height:44px}
+.home footer .play{display:none}
+#ed{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(860px,100%);max-width:100%;height:100%;max-height:100%;margin:auto}
+#ed::backdrop{background:#0b2b30dd}
+#ed form{padding:20px 16px 40px;display:grid;gap:18px}
+#ed h2{font-size:32px}#ed h3{font-size:22px;margin-bottom:4px}#ed label p{color:var(--soft);font-size:15px;margin-bottom:8px}
+#ed .bar{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:10px;padding:10px 0;z-index:1}
+#msg{min-height:1.5em;color:var(--go);white-space:pre-line}
+#tel{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padding:22px 18px;width:min(440px,94vw);text-align:center}
+#tel::backdrop{background:#0b2b30dd}#tel h2{font-size:30px}#tel .code{font:400 46px/1 "Lilita One",sans-serif;letter-spacing:.08em;color:var(--go);margin:8px 0}
+#qr{background:#fff;padding:12px;border-radius:12px;width:max-content;margin:12px auto}#qr img,#qr canvas{display:block;width:200px;height:200px}
+#url{overflow-wrap:anywhere;font-size:14px;color:var(--soft)}#tmsg{color:var(--go);min-height:1.4em;margin:8px 0}
+#phone{display:none}
+:root.tel header,:root.tel main,:root.tel footer{display:none!important}
+:root.tel #phone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:100%;padding:24px 16px;text-align:center}
+#pteam{font:400 30px/1.1 "Lilita One",sans-serif}#pq{font-size:20px;max-width:30ch;min-height:1.5em}
+#bz{width:min(74vw,46svh,340px);aspect-ratio:1;border-radius:50%;font:400 clamp(44px,13vw,76px)/1 "Lilita One",sans-serif;box-shadow:0 12px 0 #0008;touch-action:manipulation}
+#bz.ta{background:var(--a)}#bz.tb{background:var(--b)}#bz:disabled{opacity:.3}#bz.win{background:var(--go);opacity:1;animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}#pst{font-size:19px;min-height:1.5em}#psc{color:var(--soft)}
+</style>
+<main id="m" aria-live="polite"></main>
+<footer>
+<button class="lite play" id="undo">Annuler le dernier coup</button>
+<button class="lite play" id="pa">+1 Tente</button><button class="lite play" id="pb">+1 Caravane</button>
+<button class="lite play" id="again">Relire</button><button class="lite" id="voix">Voix : oui</button><select id="vsel" aria-label="Choix de la voix" hidden></select>
+<button class="lite" id="phones">Téléphones</button><button class="lite" id="edit">Mes questions</button><button class="lite" id="snd">Couper le son</button>
+<button class="lite play" id="quit">Quitter la partie</button>
+</footer>
+
+<dialog id="tel"><h2>Buzzers sur téléphones</h2><p class="info">Chaque joueur scanne le code avec son téléphone, choisit son équipe, et son écran devient un buzzer.</p>
+<div id="qr"></div><p>Code de la salle</p><p class="code" id="code">…</p><p id="url"></p><p id="tmsg" role="status"></p><p id="tcount"></p>
+<div class="row"><button class="go" id="tclose">Retour au jeu</button></div></dialog>
+<div id="phone"><p id="pteam"></p><p id="pq"></p><button id="bz" disabled>Buzz !</button><p id="pst">Connexion à la salle…</p>
+<div class="row" id="pchoose" hidden><button class="ta" id="c0">Équipe Tente</button><button class="tb" id="c1">Équipe Caravane</button></div>
+<p id="psc"></p><button class="lite" id="pchg" hidden>Changer d'équipe</button></div>
+<dialog id="ed"><form>
+<div><h2>Mes questions</h2><p>Une question par ligne, les morceaux séparés par une barre verticale |. Les changements restent dans ce navigateur : copie-les pour les emporter ailleurs.</p></div>
+<div class="bar"><button type="button" class="go" id="save">Enregistrer</button><button type="button" id="copy">Tout copier</button><button type="button" id="close">Fermer</button></div>
+<p id="msg" role="status"></p>
+<label><h3>Montage de tente</h3><p>Question | bonne réponse | fausse | fausse | fausse</p><textarea id="e1" rows="8"></textarea></label>
+<label><h3>Vrai ou bobard</h3><p>Affirmation | vrai ou faux | explication</p><textarea id="e2" rows="8"></textarea></label>
+<label><h3>Carte de rando</h3><p>Thème | points (1, 2 ou 3) | question | réponse</p><textarea id="e3" rows="9"></textarea></label>
+<label><h3>Extinction des feux</h3><p>Question | bonne réponse | fausse | fausse</p><textarea id="e4" rows="10"></textarea></label>
+<label><h3>Coller un jeu complet</h3><p>Colle ici un texte obtenu avec « Tout copier », puis remplis les quatre manches d'un coup.</p><textarea id="e5" rows="4"></textarea></label>
+<div class="row"><button type="button" id="imp">Remplir les manches</button><button type="button" id="reset">Remettre les questions d'origine</button></div>
+</form></dialog>
+
+<script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),m=$('m'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const BASE=[`Quelle est la préfecture de la Haute-Loire ? | Le Puy-en-Velay | Brioude | Yssingeaux | Aurillac
+Quel canal passe par Béziers ? | Le canal du Midi | Le canal de Bourgogne | Le canal du Rhône au Rhin | Le canal de Nantes à Brest
+Combien d'écluses compte l'escalier de Fonseranes, à Béziers ? | 9 | 3 | 15 | 21
+Avec quoi a été fondue la statue Notre-Dame de France, au Puy ? | Des canons pris à Sébastopol | Des cloches d'églises | Des pièces de monnaie | Des rails de chemin de fer
+Quelle légumineuse du Puy a obtenu une AOC ? | La lentille verte | Le pois chiche | Le haricot blanc | La fève
+Quelle céréale est la plus cultivée en France ? | Le blé | Le maïs | L'orge | Le riz
+Quel est le petit de la chèvre ? | Le chevreau | L'agneau | Le poulain | Le veau
+Dans un moteur essence, quelle pièce produit l'étincelle ? | La bougie | L'alternateur | Le carburateur | Le radiateur
+À quoi sert l'embrayage ? | À séparer le moteur de la boîte de vitesses | À refroidir le moteur | À recharger la batterie | À freiner les roues arrière
+Qui rédige l'acte de vente d'une maison ? | Le notaire | L'huissier | Le maire | Le syndic
+Que mesure le DPE d'un logement ? | Sa performance énergétique | Sa surface habitable | Son prix au m² | Son âge`,
+`La Loire prend sa source en Haute-Loire. | faux | Elle naît au mont Gerbier-de-Jonc, en Ardèche, puis traverse la Haute-Loire.
+Le Puy-en-Velay est un point de départ du chemin de Compostelle. | vrai | La via Podiensis part de sa cathédrale.
+Jean Moulin est né à Béziers. | vrai | Il y est né en 1899.
+Une poule a besoin d'un coq pour pondre. | faux | Elle pond quand même, mais les œufs ne sont pas fécondés.
+L'estomac de la vache est divisé en quatre poches. | vrai | La panse, le bonnet, le feuillet et la caillette.
+Le colza fleurit en bleu. | faux | Ses champs sont jaune vif au printemps.
+Un moteur diesel a des bougies d'allumage. | faux | Le gazole s'enflamme par compression ; les bougies de préchauffage aident seulement au démarrage.
+Une batterie de voiture classique fournit 220 volts. | faux | Elle fournit 12 volts.
+C'est le locataire qui paie la taxe foncière. | faux | Elle revient au propriétaire.
+Après la signature d'un compromis de vente, l'acheteur a 10 jours pour se rétracter. | vrai | Il peut le faire sans donner de motif ni payer de frais.`,
+`Haute-Loire | 1 | Quel est le numéro du département de la Haute-Loire ? | 43
+Haute-Loire | 2 | Sur quoi est perchée la chapelle Saint-Michel d'Aiguilhe ? | Un piton volcanique
+Haute-Loire | 3 | Quel est le point culminant de la Haute-Loire ? | Le mont Mézenc
+Béziers | 1 | Dans quel département se trouve Béziers ? | L'Hérault
+Béziers | 2 | Quel Biterrois a conçu le canal du Midi ? | Pierre-Paul Riquet
+Béziers | 3 | Combien de titres de champion de France de rugby l'AS Béziers a-t-elle remportés ? | 11
+Agriculture | 1 | Comment appelle-t-on une terre laissée au repos ? | La jachère
+Agriculture | 2 | Que signifie le sigle PAC ? | Politique agricole commune
+Agriculture | 3 | Combien de temps dure la gestation d'une vache ? | Environ 9 mois
+Mécanique | 1 | Quel liquide lubrifie le moteur ? | L'huile moteur
+Mécanique | 2 | Quelle pièce recharge la batterie quand le moteur tourne ? | L'alternateur
+Mécanique | 3 | Quels sont les quatre temps d'un moteur à quatre temps ? | Admission, compression, combustion-détente, échappement
+Immobilier | 1 | Qui gère les parties communes d'une copropriété ? | Le syndic
+Immobilier | 2 | Que mesure la loi Carrez ? | La surface privative d'un lot de copropriété
+Immobilier | 3 | Comment s'appelle la vente d'un logement contre une rente versée à vie ? | Le viager`,
+`Quelle est la préfecture de l'Hérault ? | Montpellier | Béziers | Sète
+Quel fleuve traverse Béziers ? | L'Orb | L'Aude | Le Lez
+Quelle fête taurine anime Béziers en août ? | La féria | Le carnaval | La braderie
+Quelle rivière traverse Brioude ? | L'Allier | La Dordogne | Le Lot
+Dans quelle région se trouve la Haute-Loire ? | Auvergne-Rhône-Alpes | Occitanie | Nouvelle-Aquitaine
+Quel artisanat a rendu Le Puy célèbre ? | La dentelle | La porcelaine | Le cristal
+Quelle est la femelle du bélier ? | La brebis | La chèvre | La génisse
+Quelle machine coupe et bat le blé ? | La moissonneuse-batteuse | La herse | Le semoir
+Quelle race de vache est entièrement blanche ? | La Charolaise | La Salers | La Normande
+Que change-t-on quand les freins sont usés ? | Les plaquettes | Les bougies | Le filtre à air
+Quel outil serre un boulon à un couple précis ? | La clé dynamométrique | La clé à molette | La pince-étau
+Qui a inventé le moteur diesel ? | Rudolf Diesel | Henry Ford | Louis Renault
+Que veut dire PTZ ? | Prêt à taux zéro | Plan de travaux zonés | Prime de transition
+Quelle garantie permet à la banque de saisir un bien ? | L'hypothèque | Le bail | Le cadastre
+Dépôt de garantie pour un logement loué vide ? | 1 mois de loyer hors charges | 3 mois de loyer | 6 mois de loyer
+Combien de m² dans un hectare ? | 10 000 | 1 000 | 100 000
+Combien font 25 × 4 ? | 100 | 90 | 125
+Combien de pattes a une vache ? | 4 | 6 | 2`];
+
+const R=[['Montage de tente','Buzzez, puis choisissez la bonne réponse : 1 sardine. En cas d\'erreur, l\'autre équipe prend la main.'],
+['Vrai ou bobard','Chacun son tour. Misez 1, 2 ou 3 sardines avant de répondre : gagnées si c\'est juste, perdues sinon.'],
+['Carte de rando','Chacun son tour, choisissez un sentier et sa difficulté. Si l\'équipe se perd, l\'autre peut lui voler les points.'],
+['Extinction des feux','45 secondes par équipe avant que le feu s\'éteigne. 1 sardine par bonne réponse, 3 secondes en moins par erreur.']];
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+let txt=get('sardines-q2')||BASE.slice(),S,hist=[],tick=null,mute=false,ac;
+const names=get('sardines-n')||['Équipe Tente','Équipe Caravane'];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const lines=t=>t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split('|').map(x=>x.trim()));
+function check(t){const e=[];t.forEach((b,r)=>{const L=lines(b);if(!L.length)e.push(`${R[r][0]} : il faut au moins une question.`);
+ if(r==3&&L.length==1)e.push(`${R[3][0]} : il faut au moins deux questions, une par équipe.`);
+ L.forEach((p,i)=>{const n=`${R[r][0]}, ligne ${i+1}`,hole=p.some((x,j)=>!x&&!(r==1&&j==2));
+ if(hole)e.push(n+' : un morceau est vide.');
+ else if((r==0||r==3)&&(p.length<3||p.length>5))e.push(n+' : il faut une bonne réponse et une à trois fausses.');
+ else if(r==1&&!/^(vrai|faux)$/i.test(p[1]||''))e.push(n+' : écris vrai ou faux après la première barre.');
+ else if(r==2&&(p.length!=4||!/^[123]$/.test(p[1])))e.push(n+' : il faut thème, 1 à 3 points, question, réponse.')})});return e}
+const qcm=p=>({q:p[0],ok:p[1],o:shuf(p.slice(1))});
+function fresh(){const L=txt.map(lines),q4=shuf(L[3]).map(qcm);
+ return{v:'intro',r:0,i:0,s:[0,0],turn:0,hand:null,out:[],bad:[],done:false,bet:0,
+ q:[shuf(L[0]).map(qcm),shuf(L[1]).map(p=>({q:p[0],ok:/^vrai$/i.test(p[1]),why:p[2]||''})),L[2].map(p=>({t:p[0],n:+p[1],q:p[2],a:p[3],used:false})),[q4.filter((_,i)=>i%2==0),q4.filter((_,i)=>i%2)]],cell:null,left:45,got:0}}
+function beep(f,d=.12,at=0,type='triangle'){if(mute)return;try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}}
+const good=()=>{beep(587);beep(880,.25,.1)},bad=()=>beep(150,.35,0,'sawtooth');
+const mark=()=>{hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()};
+const add=(t,n)=>S.s[t]=Math.max(0,S.s[t]+n);
+const T=t=>esc(names[t]),cls=t=>t?'tb':'ta';
+const B=(a,l,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${l}</button>`;
+function draw(){render();talk();cast()}
+function render(){
+ const home=!S;document.body.className=home?'home':'';
+ if(home){$('flame').style.setProperty('--f',1);
+  m.innerHTML=`<div class="teams"><label>Première équipe<input id="n0" maxlength="22" value="${T(0)}"></label><label>Deuxième équipe<input id="n1" maxlength="22" value="${T(1)}"></label></div><div class="row">${B('start','Allumer le feu','go')}</div><p class="info">Questions d'exemple incluses. Remplace-les dans « Mes questions ».</p>`;return}
+ const act=S.v=='end'||S.v=='intro'?null:S.r==0?S.hand:S.turn;
+ document.body.className=act===0?'ona':act===1?'onb':'';
+ ['sa','sb'].forEach((id,t)=>{const e=$(id);e.children[0].textContent=names[t];e.children[1].textContent=S.s[t];e.classList.toggle('on',act===t)});
+ $('pa').textContent='+1 '+names[0];$('pb').textContent='+1 '+names[1];$('undo').disabled=!hist.length;
+ $('flame').style.setProperty('--f',S.r==3&&S.v=='run'?.15+.85*S.left/45:S.r==3&&S.v=='over'?0:1);
+ if(S.v=='intro'){m.innerHTML=`<p class="info">Manche ${S.r+1} sur 4</p><h2>${R[S.r][0]}</h2><p class="info">${R[S.r][1]}</p><div class="row">${B('go',"C'est parti",'go')}</div>`;return}
+ if(S.v=='end'){const d=S.s[0]-S.s[1],w=d>0?0:1;
+  m.innerHTML=`<h2>${d?T(w)+' gagne la nuit !':'Égalité parfaite !'}</h2><p class="info">${d?`${S.s[w]} sardines contre ${S.s[1-w]}. Les perdants font la vaisselle.`:`${S.s[0]} sardines partout. Tout le monde fait la vaisselle.`}</p><div class="row">${B('start','Rejouer','go')}${B('home','Accueil')}</div>`;return}
+ const step=(i,n)=>`<p class="info">${R[S.r][0]}, question ${i+1} sur ${n}</p>`;
+ if(S.r==0){const q=S.q[0][S.i];
+  m.innerHTML=step(S.i,S.q[0].length)+`<h2>${esc(q.q)}</h2><div class="opts">${q.o.map((o,k)=>B('opt:'+k,esc(o),S.done&&o===q.ok?'ok':S.bad.includes(k)?'ko':'',S.done||S.hand===null||S.bad.includes(k)?'disabled':'')).join('')}</div>`+
+  (S.done?`<div class="row">${B('next','Suite','go')}</div>`:S.hand===null?`<div class="buzz">${[0,1].map(t=>B('buzz:'+t,T(t),cls(t))).join('')}</div><div class="row">${B('show','Personne ne sait','lite')}</div>`:`<p class="info">${T(S.hand)} a la main : touchez une réponse.</p>`)}
+ if(S.r==1){const q=S.q[1][S.i];
+  m.innerHTML=step(S.i,S.q[1].length)+`<h2>${esc(q.q)}</h2>`+(S.done?`<p class="big ans">${q.ok?'Vrai !':'Bobard !'}</p><p class="info">${esc(q.why)}</p><p>${T(S.turn)} ${S.got>0?'gagne '+S.got:'perd '+-S.got} sardine${Math.abs(S.got)>1?'s':''}.</p><div class="row">${B('next','Suite','go')}</div>`:
+  `<p class="info">${S.bet?`Mise de ${T(S.turn)} : ${S.bet}. Alors ?`:`${T(S.turn)}, combien de sardines ?`}</p>`+(S.bet?`<div class="opts">${B('tf:1','Vrai','go')}${B('tf:0','Bobard','go')}</div>`:`<div class="row">${[1,2,3].map(n=>B('bet:'+n,'Miser '+n,cls(S.turn))).join('')}</div>`))}
+ if(S.r==2){const Q=S.q[2];if(S.cell===null){const th=[...new Set(Q.map(q=>q.t))];
+  m.innerHTML=`<h2>${T(S.turn)} choisit un sentier</h2><div class="map" style="--n:${Math.min(th.length,innerWidth<600?3:5)}">${th.map(t=>`<div><h3>${esc(t)}</h3>${Q.map((q,k)=>[q,k]).filter(x=>x[0].t==t).sort((x,y)=>x[0].n-y[0].n).map(([q,k])=>B('cell:'+k,q.n,cls(S.turn),(q.used?'disabled ':'')+`aria-label="${esc(t)}, ${q.n} points"`)).join('')}</div>`).join('')}</div>`}
+  else{const q=Q[S.cell];m.innerHTML=`<p class="info">${esc(q.t)}, ${q.n} sardine${q.n>1?'s':''}. Réponse de ${T(S.turn)} d'abord.</p><h2>${esc(q.q)}</h2>`+(S.done?`<p class="big ans">${esc(q.a)}</p><p class="info">Qui a trouvé ?</p><div class="row">${[0,1].map(t=>B('win:'+t,T(t),cls(t))).join('')}${B('win:2','Personne')}</div>`:`<div class="row">${B('show','Voir la réponse','go')}</div>`)}}
+ if(S.r==3){const q=S.q[3][S.turn][S.i];
+  m.innerHTML=S.v=='ready'?`<h2>${T(S.turn)}, autour du feu !</h2><p class="info">Le chrono démarre dès que vous touchez le bouton.</p><div class="row">${B('run','Lancer les 45 secondes','go')}</div>`:
+  S.v=='over'?`<h2>Le feu est éteint</h2><p class="info">${T(S.turn)} rapporte ${S.got} sardine${S.got>1?'s':''}.</p><div class="row">${B('after','Suite','go')}</div>`:
+  `<p class="big time" id="t">${Math.ceil(S.left)} s</p><h2>${esc(q.q)}</h2><div class="opts">${q.o.map((o,k)=>B('fast:'+k,esc(o))).join('')}</div>`}
+}
+function stop(){clearInterval(tick);tick=null}
+function over(){stop();S.v='over';S.left=0;beep(220,.5);beep(165,.7,.2);draw()}
+function run(){stop();let last=performance.now();tick=setInterval(()=>{const n=performance.now();if($('ed').open){last=n;return}S.left-=(n-last)/1000;last=n;if(S.left<=0)return over();const t=$('t');if(t)t.textContent=Math.ceil(S.left)+' s';$('flame').style.setProperty('--f',.15+.85*S.left/45)},200)}
+function nextRound(){S.r++;S.i=0;S.turn=0;S.hand=null;S.bad=[];S.out=[];S.done=false;S.bet=0;S.cell=null;S.v=S.r>3?'end':'intro';if(S.v=='end'){S.r=3;good();beep(1175,.5,.3)}}
+const A={
+ start(){last='';if($('n0')){names[0]=$('n0').value.trim()||'Équipe Tente';names[1]=$('n1').value.trim()||'Équipe Caravane';put('sardines-n',names)}hist=[];S=fresh()},
+ home(){stop();S=null;hist=[];syn?.cancel()},
+ go(){S.v=S.r==3?'ready':'play';S.left=45;S.got=0},
+ buzz(t){if(S.hand!==null||S.done)return;S.hand=t;beep(t?392:523,.3,0,'square')},
+ opt(k){const q=S.q[0][S.i];if(S.hand===null||S.done||S.bad.includes(k)||k>=q.o.length)return;if(q.o[k]===q.ok){add(S.hand,1);S.done=true;good()}else{bad();S.bad.push(k);S.out.push(S.hand);if(S.out.length>1||q.o.length-S.bad.length<2)S.done=true;else S.hand=1-S.hand}},
+ show(){S.done=true},
+ next(){S.i++;S.done=false;S.hand=null;S.bad=[];S.out=[];S.bet=0;if(S.r==1)S.turn=1-S.turn;if(S.i>=S.q[S.r].length)nextRound()},
+ bet(n){S.bet=n},
+ tf(v){const ok=!!v===S.q[1][S.i].ok,b=S.s[S.turn];add(S.turn,ok?S.bet:-S.bet);S.got=ok?S.bet:S.s[S.turn]-b;S.done=true;ok?good():bad()},
+ cell(k){S.cell=k;S.done=false},
+ win(t){const q=S.q[2][S.cell];q.used=true;if(t<2){add(t,q.n);good()}S.cell=null;S.done=false;S.turn=1-S.turn;if(S.q[2].every(q=>q.used))nextRound()},
+ run(){S.v='run';S.i=0;S.got=0;S.left=45;run()},
+ fast(k){const q=S.q[3][S.turn][S.i];if(q.o[k]===q.ok){add(S.turn,1);S.got++;good()}else{bad();S.left-=3}S.i++;if(S.i>=S.q[3][S.turn].length||S.left<=0)over()},
+ after(){if(S.turn==0){S.turn=1;S.i=0;S.got=0;S.left=45;S.v='ready'}else nextRound()}};
+function act(a){const[n,v]=a.split(':');if(S&&S.v!='run'&&n!='home'&&n!='start')mark();A[n](v===undefined?v:+v);draw()}
+m.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
+$('undo').onclick=()=>{if(!hist.length)return;stop();S=JSON.parse(hist.pop());draw()};
+const plus=t=>{const r=S.v=='run';if(!r)mark();add(t,1);draw()};
+$('pa').onclick=()=>plus(0);$('pb').onclick=()=>plus(1);
+let sure=0;$('quit').onclick=e=>{if(!sure){sure=setTimeout(()=>{sure=0;e.target.textContent='Quitter la partie'},3000);e.target.textContent='Toucher encore pour quitter';return}clearTimeout(sure);sure=0;e.target.textContent='Quitter la partie';A.home();draw()};
+// voix
+const syn=window.speechSynthesis;let voice=get('sardines-voix')!==false,vs=[],last='',lastTxt='';
+const rank=v=>(/premium|enhanced|natural|neural|online|améliorée|google/i.test(v.name)?4:0)+(/fr-FR/i.test(v.lang)?1:0);
+function voices(){if(!syn)return;vs=syn.getVoices().filter(v=>/^fr/i.test(v.lang)).sort((a,b)=>rank(b)-rank(a));const sel=$('vsel'),k=get('sardines-vn');
+ sel.innerHTML=vs.map((v,i)=>`<option value="${i}">${esc(v.name.replace(/\s*\(.*\)/,''))}</option>`).join('');sel.hidden=!vs.length;const i=vs.findIndex(v=>v.name===k);if(i>0)sel.value=i}
+if(syn){voices();syn.addEventListener?.('voiceschanged',voices)}else{$('voix').hidden=true;$('again').hidden=true}
+function speak(t){if(!syn||!voice||!t)return;try{syn.cancel();const u=new SpeechSynthesisUtterance(t),v=vs[+$('vsel').value||0];if(v)u.voice=v;u.lang=v?.lang||'fr-FR';u.rate=.98;syn.speak(u)}catch{}}
+const ou=a=>a.length>1?a.slice(0,-1).join(', ')+' ou '+a.at(-1)+' ?':a[0];
+function talk(){if(!S){last='';return}let k=[S.v,S.r,S.i,S.turn,S.cell,S.done].join(),t='';const h=m.querySelector('h2')?.textContent||'';
+ if(S.v=='intro')t=`Manche ${S.r+1}. ${R[S.r][0]}. ${R[S.r][1]}`;
+ else if(S.v=='end')t=h+' '+(m.querySelector('.info')?.textContent||'');
+ else if(S.r==0){const q=S.q[0][S.i];t=S.done?'La bonne réponse était : '+q.ok:q.q+' '+ou(q.o)}
+ else if(S.r==1){const q=S.q[1][S.i];t=S.done?(q.ok?'Vrai ! ':'Bobard ! ')+q.why:q.q}
+ else if(S.r==2){const q=S.q[2][S.cell];t=S.cell===null?h:S.done?q.a:q.q}
+ else if(S.r==3){t=S.v=='run'?S.q[3][S.turn][S.i]?.q:S.v=='over'?h+'. '+(m.querySelector('.info')?.textContent||''):h}
+ lastTxt=t;if(k!==last){last=k;speak(t)}}
+$('again').onclick=()=>speak(lastTxt);
+$('voix').onclick=e=>{voice=!voice;put('sardines-voix',voice);e.target.textContent=voice?'Voix : oui':'Voix : non';if(!voice)syn?.cancel();else speak(lastTxt)};
+$('voix').textContent=voice?'Voix : oui':'Voix : non';
+$('vsel').onchange=()=>{put('sardines-vn',vs[+$('vsel').value]?.name);speak('Bonsoir le camping !')};
+$('snd').onclick=e=>{mute=!mute;e.target.textContent=mute?'Remettre le son':'Couper le son'};
+document.addEventListener('keydown',e=>{if(!S||$('ed').open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(S.r==0&&S.v=='play'&&!S.done&&S.hand===null&&(k=='a'||k=='p'))act('buzz:'+(k=='p'?1:0));
+ else if(/^[1-4]$/.test(k)){const b=m.querySelectorAll('.opts button')[k-1];if(b&&!b.disabled)b.click()}});
+// éditeur
+const E=[1,2,3,4].map(i=>$('e'+i)),fill=t=>E.forEach((e,i)=>e.value=t[i]),msg=s=>{$('msg').textContent=s;$('msg').scrollIntoView({block:'nearest'})};
+$('edit').onclick=()=>{fill(txt);msg('');$('ed').showModal()};$('close').onclick=()=>$('ed').close();
+$('save').onclick=()=>{const t=E.map(e=>e.value),er=check(t);if(er.length)return msg('À corriger :\n'+er.slice(0,6).join('\n')+(er.length>6?`\net ${er.length-6} autres.`:''));txt=t;msg((put('sardines-q2',t)?'Enregistré.':'Gardé pour cette session seulement : ce navigateur bloque la sauvegarde. Pense à copier tes questions.')+(S?' Les nouvelles questions arriveront à la prochaine partie.':''))};
+const all=()=>E.map((e,i)=>`## ${R[i][0]}\n${e.value.trim()}`).join('\n\n');
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(all());msg('Copié. Colle ce texte où tu veux.')}catch{$('e5').value=all();$('e5').select();msg('Copie automatique refusée : le texte est dans le dernier champ, prêt à être copié.')}};
+$('imp').onclick=()=>{const p=$('e5').value.split(/^##.*$/m).slice(1).map(x=>x.trim());if(p.length!=4)return msg('Il faut quatre parties, chacune sous une ligne qui commence par ##.');fill(p);msg('Manches remplies. Vérifie, puis enregistre.')};
+$('reset').onclick=()=>{fill(BASE);msg('Questions d\'origine remises dans les champs. Enregistre pour valider.')};
+// téléphones : l'écran du jeu est l'hôte, chaque téléphone un buzzer
+const PID=c=>'nuit-sardines-'+c.toLowerCase(),OPT=window.PEER_OPT||{},salle=new URLSearchParams(location.search).get('salle');
+let peer=null,room='',conns=[];
+const tmsg=t=>$('tmsg').textContent=t;
+function count(){const n=t=>conns.filter(c=>c.team===t).length;$('tcount').textContent=conns.length?`Connectés : ${n(0)} ${names[0]}, ${n(1)} ${names[1]}`:'Aucun téléphone connecté pour l\'instant.'}
+function pstate(){const o={t:'st',names,s:S?S.s:[0,0],mode:'wait',hand:null,q:'',tour:S?R[S.r][0]:''};
+ if(S&&S.r==0&&S.v=='play'){o.q=S.q[0][S.i].q;o.id=S.i;if(!S.done){if(S.hand===null)o.mode='buzz';else{o.mode='hand';o.hand=S.hand}}}return o}
+function cast(){if(!conns.length)return;const o=pstate();conns.forEach(c=>{try{c.send(o)}catch{}})}
+function showRoom(){const u=location.href.split(/[?#]/)[0]+'?salle='+room;$('code').textContent=room;$('url').textContent=u;$('qr').innerHTML='';
+ try{new QRCode($('qr'),{text:u,width:200,height:200})}catch{$('qr').hidden=true}tmsg('');count()}
+function openRoom(n=0){if(!$('tel').open)$('tel').showModal();if(peer&&room)return showRoom();if(peer)return;
+ if(!window.Peer){tmsg('Chargement…');return n<20?setTimeout(()=>openRoom(n+1),500):tmsg('Impossible de charger la connexion. Vérifie Internet.')}
+ const code=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');tmsg('Ouverture de la salle…');
+ try{peer=new Peer(PID(code),OPT)}catch{peer=null;return tmsg('Les buzzers ne marchent pas dans cet aperçu : ouvre le jeu depuis son adresse en ligne.')}
+ peer.on('open',()=>{room=code;showRoom()});
+ peer.on('connection',c=>{c.team=null;c.on('open',()=>{conns.push(c);count();c.send(pstate())});c.on('data',d=>fromPhone(c,d));c.on('close',()=>{conns=conns.filter(x=>x!==c);count()})});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});
+ peer.on('error',e=>{if(e.type=='unavailable-id'){peer.destroy();peer=null;openRoom()}else if(e.type!='peer-unavailable')tmsg(room?'Connexion instable, nouvel essai…':'Les buzzers ne marchent pas ici ('+e.type+') : ouvre le jeu depuis son adresse en ligne.')})}
+function fromPhone(c,d){if(!d||typeof d!='object')return;
+ if(d.t=='team'&&(d.team===0||d.team===1)){c.team=d.team;count();c.send(pstate())}
+ if(d.t=='buzz'&&(c.team===0||c.team===1)&&S&&S.r==0&&S.v=='play'&&!S.done&&S.hand===null&&d.id===S.i)act('buzz:'+c.team)}
+$('phones').onclick=()=>openRoom();$('tclose').onclick=()=>$('tel').close();
+if(salle){document.documentElement.classList.add('tel');let pc=null,st={},team=null,won=-1;try{team=JSON.parse(sessionStorage.getItem('sardines-eq'))}catch{}
+ const pst=t=>$('pst').textContent=t;
+ function pdraw(){const nm=st.names||names;$('c0').textContent=nm[0];$('c1').textContent=nm[1];const choose=team!==0&&team!==1;
+  $('pchoose').hidden=!choose||!pc;$('bz').hidden=choose;$('pchg').hidden=choose;$('pteam').textContent=choose?'Choisis ton équipe':nm[team];
+  $('psc').textContent=pc?`${nm[0]} ${st.s?.[0]??0} – ${st.s?.[1]??0} ${nm[1]}`:'';if(!pc)return;
+  $('pq').textContent=choose?'':st.q||st.tour||'';if(choose)return pst('');
+  const b=$('bz');b.className=team?'tb':'ta';b.disabled=st.mode!='buzz';
+  if(st.mode=='buzz')pst('À vous de buzzer !');
+  else if(st.mode=='hand'){if(st.hand===team){b.classList.add('win');pst('Vous avez la main : répondez !');if(won!==st.id){won=st.id;try{navigator.vibrate?.(300)}catch{}beep(880,.3)}}else pst(nm[st.hand]+' a la main.')}
+  else pst(st.tour?'Regardez l\'écran.':'La partie va commencer.')}
+ const pick=t=>{team=t;try{sessionStorage.setItem('sardines-eq',t)}catch{}pc?.send({t:'team',team:t});pdraw()};
+ $('c0').onclick=()=>pick(0);$('c1').onclick=()=>pick(1);$('pchg').onclick=()=>{team=null;pdraw()};
+ $('bz').addEventListener('pointerdown',e=>{e.preventDefault();if(!pc||st.mode!='buzz')return;pc.send({t:'buzz',id:st.id});$('bz').disabled=true;beep(team?392:523,.2,0,'square')});
+ function pconnect(){if(!window.Peer)return setTimeout(pconnect,300);let me;try{me=new Peer(OPT)}catch{return pst('Connexion impossible sur ce téléphone.')}
+  const again=t=>{pc=null;pst(t);pdraw();setTimeout(()=>{try{me.destroy()}catch{}pconnect()},2500)};
+  me.on('open',()=>{const c=me.connect(PID(salle),{reliable:true});c.on('open',()=>{pc=c;if(team===0||team===1)c.send({t:'team',team});pdraw()});
+   c.on('data',d=>{if(d&&d.t=='st'){st=d;pdraw()}});c.on('close',()=>again('Connexion perdue, nouvel essai…'))});
+  me.on('error',e=>again(e.type=='peer-unavailable'?'Salle introuvable : rescanne le QR code affiché sur l\'écran du jeu.':'Connexion difficile, nouvel essai…'))}
+ pconnect()}
+const start=d=>{if(d?.S){S=d.S;hist=d.hist||[];if(S.v=='run')run()}draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,hist:hist.slice(-10)}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
