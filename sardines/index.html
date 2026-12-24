@@ -123,6 +123,7 @@ footer select{font:600 15px Nunito,sans-serif;color:var(--ink);background:var(--
 #bz{width:min(74vw,46svh,340px);aspect-ratio:1;border-radius:50%;font:400 clamp(44px,13vw,76px)/1 "Lilita One",sans-serif;box-shadow:0 12px 0 #0008;touch-action:manipulation}
 #bz{background:var(--c)}#bz:disabled{opacity:.3}#bz.win{background:var(--go);opacity:1;animation:pulse .6s ease-in-out infinite alternate}
 @keyframes pulse{to{transform:scale(1.06)}}
+#padm{width:min(100%,480px);border-top:2px dashed #3c7478;padding-top:10px}#pagrid button{min-height:52px}
 #pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,480px)}#pgrid:empty{display:none}#pgrid.cells{grid-template-columns:repeat(3,minmax(0,1fr))}#pgrid.cells button{font-size:14px;overflow-wrap:normal;hyphens:auto;padding:8px 4px}
 #pgrid button{min-height:64px;font-size:18px;overflow-wrap:anywhere}#pgrid button:last-child:nth-child(odd):not(.cells *){grid-column:1/-1}#pans{font-size:30px}#pst{font-size:19px;min-height:1.5em}#psc{color:var(--soft)}
 </style>
@@ -136,11 +137,11 @@ footer select{font:600 15px Nunito,sans-serif;color:var(--ink);background:var(--
 </footer>
 
 <dialog id="tel"><h2>Buzzers sur téléphones</h2><p class="info">Chaque joueur, présentateur compris, scanne le code et choisit son équipe. Les téléphones affichent les mêmes questions et propositions que l'écran : on buzze et on répond directement dessus.</p>
-<div id="qr"></div><p>Code de la salle</p><p class="code" id="code">…</p><p id="url"></p><p id="tmsg" role="status"></p><p id="tcount"></p>
-<div class="row"><button id="share">Partager le lien</button><button class="go" id="tclose">Retour au jeu</button></div><p class="info">Garde cette page ouverte pendant la partie : si elle se ferme, les téléphones attendent qu'elle revienne.</p></dialog>
+<div id="qr"></div><p>Code de la salle</p><p class="code" id="code">…</p><p id="url"></p><p id="animinfo" class="info" hidden>Ce QR code-là donne aussi les commandes du jeu (C'est parti, Suite, qui a trouvé…). Scanne-le avec ton propre téléphone, puis choisis ton équipe : tu joues et tu animes en même temps.</p><p id="tmsg" role="status"></p><p id="tcount"></p>
+<div class="row"><button id="share">Partager le lien</button><button id="anim">QR du présentateur</button><button class="go" id="tclose">Retour au jeu</button></div><p class="info">Garde cette page ouverte pendant la partie : si elle se ferme, les téléphones attendent qu'elle revienne.</p></dialog>
 <div id="phone"><p id="pteam"></p><p id="pq"></p><p id="pans" class="big ans"></p><button id="bz" disabled hidden>Buzz !</button><div id="pgrid"></div><p id="pst">Connexion à la salle…</p>
 <div class="row" id="pchoose" hidden></div>
-<p id="psc"></p><button class="lite" id="pchg" hidden>Changer d'équipe</button></div>
+<p id="psc"></p><div id="padm" hidden><p class="info">Commandes du présentateur</p><div id="pagrid" class="row"></div></div><button class="lite" id="pchg" hidden>Changer d'équipe</button></div>
 <dialog id="ed"><form>
 <div><h2>Mes questions</h2><p>Une question par ligne, les morceaux séparés par une barre verticale |. Les changements restent dans ce navigateur : copie-les pour les emporter ailleurs.</p></div>
 <div class="bar"><button type="button" class="go" id="save">Enregistrer</button><button type="button" id="copy">Tout copier</button><button type="button" id="close">Fermer</button></div>
@@ -506,27 +507,30 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(all());msg('
 $('imp').onclick=()=>{const p=$('e5').value.split(/^##.*$/m).slice(1).map(x=>x.trim());if(p.length!=4)return msg('Il faut quatre parties, chacune sous une ligne qui commence par ##.');fill(p);msg('Manches remplies. Vérifie, puis enregistre.')};
 $('reset').onclick=()=>{fill(BASE);msg('Questions d\'origine remises dans les champs. Enregistre pour valider.')};
 // téléphones : l'écran du jeu est l'hôte, chaque téléphone un buzzer
-const PID=c=>'nuit-sardines-'+c.toLowerCase(),OPT=window.PEER_OPT||{},salle=new URLSearchParams(location.search).get('salle');
+const PID=c=>'nuit-sardines-'+c.toLowerCase(),OPT=window.PEER_OPT||{},salle=new URLSearchParams(location.search).get('salle'),pcode=new URLSearchParams(location.search).get('p')||'';
+const ADM=/^(go|next|show|win:\d|pass|after|run|start)$/;let pin='',animQR=false;
 let peer=null,room='',conns=[],tries=0,opened=false,wl=null,qrFor='';
 const tmsg=t=>$('tmsg').textContent=t;
 function count(){const n=t=>conns.filter(c=>c.team===t).length;$('tcount').textContent=conns.length?'Connectés : '+teams().map(t=>`${n(t)} ${names[t]}`).join(', '):'Aucun téléphone connecté pour l\'instant.'}
-const OK=/^(buzz:|opt:|bet:|tf:|cell:|fast:|run$)/,skey=()=>S?[S.r,S.i,S.v,S.turn,S.cell,S.done,S.hand,S.bet,S.bad.length].join():'';
+const OK=/^(buzz:|opt:|bet:|tf:|cell:|fast:)/,skey=()=>S?[S.r,S.i,S.v,S.turn,S.cell,S.done,S.hand,S.bet,S.bad.length].join():'';
 function pstate(){const o={t:'st',names:names.slice(0,N()),s:S?S.s:Array(N()).fill(0),tour:S?R[S.r][0]:'',h:'',ans:'',b:[],act:null,k:skey(),left:S&&S.v=='run'?Math.ceil(S.left):null};
  if(S&&S.v!='intro'&&S.v!='end'){o.h=m.querySelector('h2')?.textContent||'';o.ans=m.querySelector('.ans')?.textContent||'';o.act=(S.r==0||S.r==3)?S.hand:S.turn;
-  o.b=[...m.querySelectorAll('[data-a]')].filter(x=>OK.test(x.dataset.a)).map(x=>({a:x.dataset.a,l:x.getAttribute('aria-label')||x.textContent,d:x.disabled}))}
+  }
+ o.b=[...m.querySelectorAll('[data-a]')].filter(x=>OK.test(x.dataset.a)||ADM.test(x.dataset.a)).map(x=>({a:x.dataset.a,l:x.getAttribute('aria-label')||x.textContent,d:x.disabled,h:!OK.test(x.dataset.a)}));if(!S||S.v=='intro'||S.v=='end')o.b=o.b.filter(x=>x.h);
  if(S&&S.v=='end')o.h=m.querySelector('h2')?.textContent||'';return o}
-function cast(){if(!conns.length)return;const o=pstate();conns.forEach(c=>{try{c.send(o)}catch{}})}
-const link=()=>location.href.split(/[?#]/)[0]+'?salle='+room;
+function cast(){if(!conns.length)return;const o=pstate();conns.forEach(c=>{try{c.send({...o,adm:!!c.admin})}catch{}})}
+const link=()=>location.href.split(/[?#]/)[0]+'?salle='+room,alink=()=>link()+'&p='+pin;
 async function lock(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch{}}
 function showRoom(){if(!room)return;$('code').textContent=room;$('url').textContent=link();
- if(qrFor!==room){$('qr').innerHTML='';try{new QRCode($('qr'),{text:link(),width:200,height:200});qrFor=room}catch{}}count()}
+ const u=animQR?alink():link(),k=room+animQR;$('animinfo').hidden=!animQR;$('anim').textContent=animQR?'QR des joueurs':'QR du présentateur';$('url').hidden=animQR;
+ if(qrFor!==k){$('qr').innerHTML='';try{new QRCode($('qr'),{text:u,width:200,height:200});qrFor=k}catch{}}count()}
 function startRoom(n=0){if(peer&&!peer.destroyed)return;
  if(!window.Peer){tmsg('Chargement…');return n<20?setTimeout(()=>startRoom(n+1),500):tmsg('Impossible de charger la connexion. Vérifie Internet.')}
- if(!room){try{room=sessionStorage.getItem('sardines-salle')||''}catch{}if(!/^[A-Z0-9]{4}$/.test(room))room=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');try{sessionStorage.setItem('sardines-salle',room)}catch{}}
+ if(!room){try{room=sessionStorage.getItem('sardines-salle')||''}catch{}if(!/^[A-Z0-9]{4}$/.test(room))room=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');try{pin=sessionStorage.getItem('sardines-pin')||''}catch{}if(!/^\d{6}$/.test(pin)){pin=String(100000+Math.random()*900000|0);try{sessionStorage.setItem('sardines-pin',pin)}catch{}}try{sessionStorage.setItem('sardines-salle',room)}catch{}}
  showRoom();if(!opened)tmsg('Ouverture de la salle…');
  let p;try{p=peer=new Peer(PID(room),OPT)}catch{peer=null;return tmsg('Les buzzers ne marchent pas dans cet aperçu : ouvre le jeu depuis son adresse en ligne.')}
  p.on('open',()=>{opened=true;tries=0;tmsg('');count()});
- p.on('connection',c=>{c.team=null;c.on('open',()=>{conns.push(c);count();c.send(pstate())});c.on('data',d=>fromPhone(c,d));c.on('close',()=>{conns=conns.filter(x=>x!==c);count()})});
+ p.on('connection',c=>{c.team=null;c.on('open',()=>{conns.push(c);count();c.send({...pstate(),adm:!!c.admin})});c.on('data',d=>fromPhone(c,d));c.on('close',()=>{conns=conns.filter(x=>x!==c);count()})});
  p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{try{if(p.disconnected&&!p.destroyed)p.reconnect()}catch{}},1000)});
  p.on('error',e=>{if(e.type=='peer-unavailable')return;
   if(!opened&&e.type!='unavailable-id'&&++tries>4)return tmsg('Les buzzers ne marchent pas ici ('+e.type+') : ouvre le jeu depuis son adresse en ligne.');
@@ -534,22 +538,28 @@ function startRoom(n=0){if(peer&&!peer.destroyed)return;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!='visible'||!room)return;lock();
  if(!peer||peer.destroyed)startRoom();else if(peer.disconnected)try{peer.reconnect()}catch{}});
 function fromPhone(c,d){if(!d||typeof d!='object')return;
- if(d.t=='team'&&Number.isInteger(d.team)&&d.team>=0&&d.team<N()){c.team=d.team;count();c.send(pstate())}
+ if(d.t=='anim'&&pin&&d.p===pin){c.admin=true;c.send({...pstate(),adm:true})}
+ if(d.t=='act'&&c.admin&&typeof d.a=='string'&&ADM.test(d.a)&&d.k===skey()){const b=[...m.querySelectorAll('[data-a]')].find(x=>x.dataset.a===d.a&&!x.disabled);if(b)act(d.a);return}
+ if(d.t=='team'&&Number.isInteger(d.team)&&d.team>=0&&d.team<N()){c.team=d.team;count();c.send({...pstate(),adm:!!c.admin})}
  if(d.t=='act'&&S&&Number.isInteger(c.team)&&c.team<S.n&&d.k===skey()&&typeof d.a=='string'&&OK.test(d.a)){
   const b=[...m.querySelectorAll('[data-a]')].find(x=>x.dataset.a===d.a&&!x.disabled);if(!b)return;
   if(d.a.startsWith('buzz:')?d.a!=='buzz:'+c.team:c.team!==((S.r==0||S.r==3)?S.hand:S.turn))return;act(d.a)}}
 $('phones').onclick=()=>{if(!$('tel').open)$('tel').showModal();lock();showRoom();startRoom()};
+$('anim').onclick=()=>{animQR=!animQR;showRoom()};
 $('share').onclick=async()=>{if(!room)return;const u=link();try{if(navigator.share){await navigator.share({title:'La Nuit des Sardines',text:'Rejoins la partie :',url:u});return}}catch(e){if(e.name=='AbortError')return}
  try{await navigator.clipboard.writeText(u);tmsg('Lien copié.')}catch{tmsg('Copie impossible : recopie l\'adresse affichée.')}};$('tclose').onclick=()=>$('tel').close();
 if(salle){document.documentElement.classList.add('tel');let pc=null,st={},team=null,won=-1;try{team=JSON.parse(sessionStorage.getItem('sardines-eq'))}catch{}
  const pst=t=>$('pst').textContent=t;
  function pdraw(){const nm=st.names||names.slice(0,nt);const choose=!(Number.isInteger(team)&&team>=0&&team<nm.length);
   $('pchoose').innerHTML=nm.map((x,i)=>`<button class="t${i}" data-t="${i}">${esc(x)}</button>`).join('');
+  const H=(st.b||[]).filter(x=>x.h);$('padm').hidden=!st.adm||!pc||!H.length;
+  $('pagrid').innerHTML=H.map((x,i)=>`<button data-i="${i}" class="go" ${x.d?'disabled':''}>${esc(x.l)}</button>`).join('');
+  $('pagrid').onclick=e=>{const t=e.target.closest('button');if(t&&!t.disabled){send(H[+t.dataset.i].a);t.disabled=true}};
   $('pchoose').hidden=!choose||!pc;$('pchg').hidden=choose;$('pteam').textContent=choose?'Choisis ton équipe':nm[team];
   $('psc').textContent=pc?`${nm[0]} ${st.s?.[0]??0} – ${st.s?.[1]??0} ${nm[1]}`:'';const bz=$('bz'),pb=$('pgrid');
   if(!pc||choose){bz.hidden=true;pb.innerHTML='';$('pq').textContent='';$('pans').textContent='';if(choose&&pc)pst('');return}
   $('pq').textContent=st.h||st.tour||'';$('pans').textContent=st.ans||'';
-  const mine=st.act===team,bb=(st.b||[]).find(x=>x.a==='buzz:'+team),rest=(st.b||[]).filter(x=>!x.a.startsWith('buzz:'));
+  const mine=st.act===team,bb=(st.b||[]).find(x=>x.a==='buzz:'+team),rest=(st.b||[]).filter(x=>!x.h&&!x.a.startsWith('buzz:'));
   bz.hidden=!bb;bz.className='t'+team;bz.disabled=!bb||bb.d;
   pb.className=rest.length&&rest.every(x=>x.a.startsWith('cell:'))?'cells':'';
   pb.innerHTML=rest.map((x,i)=>`<button data-i="${i}" class="${/^(bet|cell)/.test(x.a)?'t'+team:x.a.startsWith('tf')?'go':''}" ${x.d||!mine?'disabled':''}>${esc(x.l)}</button>`).join('');
@@ -563,7 +573,7 @@ if(salle){document.documentElement.classList.add('tel');let pc=null,st={},team=n
  $('bz').addEventListener('pointerdown',e=>{e.preventDefault();if(!pc||$('bz').disabled)return;send('buzz:'+team);$('bz').disabled=true;beep([523,392,659,330,587][team]||440,.2,0,'square')});
  function pconnect(){if(!window.Peer)return setTimeout(pconnect,300);let me;try{me=new Peer(OPT)}catch{return pst('Connexion impossible sur ce téléphone.')}
   const again=t=>{pc=null;pst(t);pdraw();setTimeout(()=>{try{me.destroy()}catch{}pconnect()},2500)};
-  me.on('open',()=>{const c=me.connect(PID(salle),{reliable:true});c.on('open',()=>{pc=c;if(Number.isInteger(team))c.send({t:'team',team});pdraw()});
+  me.on('open',()=>{const c=me.connect(PID(salle),{reliable:true});c.on('open',()=>{pc=c;if(pcode)c.send({t:'anim',p:pcode});if(Number.isInteger(team))c.send({t:'team',team});pdraw()});
    c.on('data',d=>{if(d&&d.t=='st'){st=d;pdraw()}});c.on('close',()=>again('Connexion perdue, nouvel essai…'))});
   me.on('error',e=>again(e.type=='peer-unavailable'?'La salle '+salle.toUpperCase()+' ne répond pas. Vérifie que l\'écran du jeu est ouvert, sur la page des sardines : on réessaie…':'Connexion difficile, nouvel essai…'))}
  pconnect()}
