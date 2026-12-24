@@ -130,7 +130,7 @@ footer select{font:600 15px Nunito,sans-serif;color:var(--ink);background:var(--
 
 <dialog id="tel"><h2>Buzzers sur téléphones</h2><p class="info">Chaque joueur, présentateur compris, scanne le code et choisit son équipe. Les téléphones affichent les mêmes questions et propositions que l'écran : on buzze et on répond directement dessus.</p>
 <div id="qr"></div><p>Code de la salle</p><p class="code" id="code">…</p><p id="url"></p><p id="tmsg" role="status"></p><p id="tcount"></p>
-<div class="row"><button class="go" id="tclose">Retour au jeu</button></div></dialog>
+<div class="row"><button id="share">Partager le lien</button><button class="go" id="tclose">Retour au jeu</button></div><p class="info">Garde cette page ouverte pendant la partie : si elle se ferme, les téléphones attendent qu'elle revienne.</p></dialog>
 <div id="phone"><p id="pteam"></p><p id="pq"></p><p id="pans" class="big ans"></p><button id="bz" disabled hidden>Buzz !</button><div id="pgrid"></div><p id="pst">Connexion à la salle…</p>
 <div class="row" id="pchoose" hidden><button class="ta" id="c0">Équipe Tente</button><button class="tb" id="c1">Équipe Caravane</button></div>
 <p id="psc"></p><button class="lite" id="pchg" hidden>Changer d'équipe</button></div>
@@ -495,7 +495,7 @@ $('imp').onclick=()=>{const p=$('e5').value.split(/^##.*$/m).slice(1).map(x=>x.t
 $('reset').onclick=()=>{fill(BASE);msg('Questions d\'origine remises dans les champs. Enregistre pour valider.')};
 // téléphones : l'écran du jeu est l'hôte, chaque téléphone un buzzer
 const PID=c=>'nuit-sardines-'+c.toLowerCase(),OPT=window.PEER_OPT||{},salle=new URLSearchParams(location.search).get('salle');
-let peer=null,room='',conns=[];
+let peer=null,room='',conns=[],tries=0,opened=false,wl=null,qrFor='';
 const tmsg=t=>$('tmsg').textContent=t;
 function count(){const n=t=>conns.filter(c=>c.team===t).length;$('tcount').textContent=conns.length?`Connectés : ${n(0)} ${names[0]}, ${n(1)} ${names[1]}`:'Aucun téléphone connecté pour l\'instant.'}
 const OK=/^(buzz:|opt:|bet:|tf:|cell:|fast:|run$)/,skey=()=>S?[S.r,S.i,S.v,S.turn,S.cell,S.done,S.hand,S.bet,S.bad.length].join():'';
@@ -504,22 +504,31 @@ function pstate(){const o={t:'st',names,s:S?S.s:[0,0],tour:S?R[S.r][0]:'',h:'',a
   o.b=[...m.querySelectorAll('[data-a]')].filter(x=>OK.test(x.dataset.a)).map(x=>({a:x.dataset.a,l:x.getAttribute('aria-label')||x.textContent,d:x.disabled}))}
  if(S&&S.v=='end')o.h=m.querySelector('h2')?.textContent||'';return o}
 function cast(){if(!conns.length)return;const o=pstate();conns.forEach(c=>{try{c.send(o)}catch{}})}
-function showRoom(){const u=location.href.split(/[?#]/)[0]+'?salle='+room;$('code').textContent=room;$('url').textContent=u;$('qr').innerHTML='';
- try{new QRCode($('qr'),{text:u,width:200,height:200})}catch{$('qr').hidden=true}tmsg('');count()}
-function openRoom(n=0){if(!$('tel').open)$('tel').showModal();if(peer&&room)return showRoom();if(peer)return;
- if(!window.Peer){tmsg('Chargement…');return n<20?setTimeout(()=>openRoom(n+1),500):tmsg('Impossible de charger la connexion. Vérifie Internet.')}
- const code=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');tmsg('Ouverture de la salle…');
- try{peer=new Peer(PID(code),OPT)}catch{peer=null;return tmsg('Les buzzers ne marchent pas dans cet aperçu : ouvre le jeu depuis son adresse en ligne.')}
- peer.on('open',()=>{room=code;showRoom()});
- peer.on('connection',c=>{c.team=null;c.on('open',()=>{conns.push(c);count();c.send(pstate())});c.on('data',d=>fromPhone(c,d));c.on('close',()=>{conns=conns.filter(x=>x!==c);count()})});
- peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});
- peer.on('error',e=>{if(e.type=='unavailable-id'){peer.destroy();peer=null;openRoom()}else if(e.type!='peer-unavailable')tmsg(room?'Connexion instable, nouvel essai…':'Les buzzers ne marchent pas ici ('+e.type+') : ouvre le jeu depuis son adresse en ligne.')})}
+const link=()=>location.href.split(/[?#]/)[0]+'?salle='+room;
+async function lock(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch{}}
+function showRoom(){if(!room)return;$('code').textContent=room;$('url').textContent=link();
+ if(qrFor!==room){$('qr').innerHTML='';try{new QRCode($('qr'),{text:link(),width:200,height:200});qrFor=room}catch{}}count()}
+function startRoom(n=0){if(peer&&!peer.destroyed)return;
+ if(!window.Peer){tmsg('Chargement…');return n<20?setTimeout(()=>startRoom(n+1),500):tmsg('Impossible de charger la connexion. Vérifie Internet.')}
+ if(!room){try{room=sessionStorage.getItem('sardines-salle')||''}catch{}if(!/^[A-Z0-9]{4}$/.test(room))room=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');try{sessionStorage.setItem('sardines-salle',room)}catch{}}
+ showRoom();if(!opened)tmsg('Ouverture de la salle…');
+ let p;try{p=peer=new Peer(PID(room),OPT)}catch{peer=null;return tmsg('Les buzzers ne marchent pas dans cet aperçu : ouvre le jeu depuis son adresse en ligne.')}
+ p.on('open',()=>{opened=true;tries=0;tmsg('');count()});
+ p.on('connection',c=>{c.team=null;c.on('open',()=>{conns.push(c);count();c.send(pstate())});c.on('data',d=>fromPhone(c,d));c.on('close',()=>{conns=conns.filter(x=>x!==c);count()})});
+ p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{try{if(p.disconnected&&!p.destroyed)p.reconnect()}catch{}},1000)});
+ p.on('error',e=>{if(e.type=='peer-unavailable')return;
+  if(!opened&&e.type!='unavailable-id'&&++tries>4)return tmsg('Les buzzers ne marchent pas ici ('+e.type+') : ouvre le jeu depuis son adresse en ligne.');
+  if(peer===p)peer=null;try{p.destroy()}catch{}tmsg('Reconnexion de la salle '+room+'…');setTimeout(()=>startRoom(),3000)})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!='visible'||!room)return;lock();
+ if(!peer||peer.destroyed)startRoom();else if(peer.disconnected)try{peer.reconnect()}catch{}});
 function fromPhone(c,d){if(!d||typeof d!='object')return;
  if(d.t=='team'&&(d.team===0||d.team===1)){c.team=d.team;count();c.send(pstate())}
  if(d.t=='act'&&S&&(c.team===0||c.team===1)&&d.k===skey()&&typeof d.a=='string'&&OK.test(d.a)){
   const b=[...m.querySelectorAll('[data-a]')].find(x=>x.dataset.a===d.a&&!x.disabled);if(!b)return;
   if(d.a.startsWith('buzz:')?d.a!=='buzz:'+c.team:c.team!==((S.r==0||S.r==3)?S.hand:S.turn))return;act(d.a)}}
-$('phones').onclick=()=>openRoom();$('tclose').onclick=()=>$('tel').close();
+$('phones').onclick=()=>{if(!$('tel').open)$('tel').showModal();lock();showRoom();startRoom()};
+$('share').onclick=async()=>{if(!room)return;const u=link();try{if(navigator.share){await navigator.share({title:'La Nuit des Sardines',text:'Rejoins la partie :',url:u});return}}catch(e){if(e.name=='AbortError')return}
+ try{await navigator.clipboard.writeText(u);tmsg('Lien copié.')}catch{tmsg('Copie impossible : recopie l\'adresse affichée.')}};$('tclose').onclick=()=>$('tel').close();
 if(salle){document.documentElement.classList.add('tel');let pc=null,st={},team=null,won=-1;try{team=JSON.parse(sessionStorage.getItem('sardines-eq'))}catch{}
  const pst=t=>$('pst').textContent=t;
  function pdraw(){const nm=st.names||names;$('c0').textContent=nm[0];$('c1').textContent=nm[1];const choose=team!==0&&team!==1;
@@ -543,7 +552,7 @@ if(salle){document.documentElement.classList.add('tel');let pc=null,st={},team=n
   const again=t=>{pc=null;pst(t);pdraw();setTimeout(()=>{try{me.destroy()}catch{}pconnect()},2500)};
   me.on('open',()=>{const c=me.connect(PID(salle),{reliable:true});c.on('open',()=>{pc=c;if(team===0||team===1)c.send({t:'team',team});pdraw()});
    c.on('data',d=>{if(d&&d.t=='st'){st=d;pdraw()}});c.on('close',()=>again('Connexion perdue, nouvel essai…'))});
-  me.on('error',e=>again(e.type=='peer-unavailable'?'Salle introuvable : rescanne le QR code affiché sur l\'écran du jeu.':'Connexion difficile, nouvel essai…'))}
+  me.on('error',e=>again(e.type=='peer-unavailable'?'La salle '+salle.toUpperCase()+' ne répond pas. Vérifie que l\'écran du jeu est ouvert, sur la page des sardines : on réessaie…':'Connexion difficile, nouvel essai…'))}
  pconnect()}
 const start=d=>{if(d?.S){S=d.S;hist=d.hist||[];if(S.v=='run')run()}draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,hist:hist.slice(-10)}));
