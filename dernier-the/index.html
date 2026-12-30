@@ -2638,7 +2638,7 @@ function Zik(AC,sortie){let cour=null,tm=0;
  stop(){clearInterval(tm);if(cour){const d=cour,n=AC.currentTime;cour=null;d.gain.cancelScheduledValues(n);d.gain.setValueAtTime(d.gain.value,n);d.gain.linearRampToValueAtTime(0,n+.5);setTimeout(()=>d.disconnect(),700)}}}}
 
 // Chemin de secours : messages chiffrés relayés par un serveur MQTT public, quand la liaison directe échoue
-const RELAIS=window.MQTT_OPT||[{h:'broker.hivemq.com',p:8884,x:'/mqtt',s:true},{h:'broker.emqx.io',p:8084,x:'/mqtt',s:true}];
+const RELAIS=window.MQTT_OPT||[{h:'mqtt.eclipseprojects.io',p:443,x:'/mqtt',s:true},{h:'broker.hivemq.com',p:8884,x:'/mqtt',s:true},{h:'broker.emqx.io',p:8084,x:'/mqtt',s:true},{h:'test.mosquitto.org',p:8081,x:'/mqtt',s:true}];
 const alea=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghijklmnopqrstuvwxyz234567'[b&31]).join('');
 function Coffre(k){const cle=crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(h=>crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt']));
  return{async ferme(o){const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await cle,new TextEncoder().encode(JSON.stringify(o)))),r=new Uint8Array(12+d.length);r.set(iv);r.set(d,12);return r},
@@ -2649,6 +2649,13 @@ function Tuyau(r,k,ecoute,recoit,ok,ko){const co=Coffre(k),mq=new Paho.Client(r.
  const co2=()=>{if(fermé)return;try{mq.connect({useSSL:r.s,timeout:7,keepAliveInterval:20,cleanSession:true,reconnect:!ko,onFailure:()=>{if(fermé)return;ko?ko():setTimeout(co2,6000)}})}catch{ko&&ko()}};co2();
  return{envoie(sujet,c,o){const s=JSON.stringify(o),T=60000,n=Math.max(1,Math.ceil(s.length/T)),i=alea(6);for(let j=0;j<n;j++)file=file.then(async()=>{const u=await co.ferme({c,i,j,n,s:s.slice(j*T,j*T+T)});if(!mq.isConnected())return;const m=new Paho.Message(u);m.destinationName=sujet;m.qos=0;mq.send(m)}).catch(()=>{})},ferme(){fermé=true;try{mq.disconnect()}catch{}}}}
 const sujet=k=>'dernier-the/'+k.slice(0,10);
+
+// page de diagnostic : #test
+function diagnostic(){document.body.className='tel';const m=document.querySelector('#st'),l={};const d=()=>m.innerHTML='<h1>Test de connexion</h1>'+Object.entries(l).map(([k,v])=>`<p>${k} : <b>${v}</b></p>`).join('');
+ l['Salle (0.peerjs.com)']='…';const a=new Peer(window.PEER_OPT||{}),b=new Peer(window.PEER_OPT||{});l['Liaison directe']='…';a.on('error',e=>{l['Salle (0.peerjs.com)']='échec '+e.type;d()});b.on('error',()=>{});
+ a.on('open',i=>{l['Salle (0.peerjs.com)']='ok';d();const go=()=>{const c=b.connect(i);c.on('open',()=>{l['Liaison directe']='ok';d()})};b.open?go():b.on('open',go)});
+ setTimeout(()=>{for(const k in l)if(l[k]=='…')l[k]='pas de réponse';d()},14000);
+ RELAIS.forEach(r=>{const n='Secours '+r.h+':'+r.p,k=alea(26),t0=Date.now();l[n]='…';const t=Tuyau(r,k,sujet(k)+'/x',()=>{l[n]='ok, '+(Date.now()-t1)+' ms';d();t.ferme()},()=>{t1=Date.now();t.envoie(sujet(k)+'/x','x',{a:1})},()=>{if(l[n]=='…')l[n]='échec';d()});let t1=t0});d()}
 
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=['#35D39A','#FFB81C','#FF5F85','#6FB7FF','#C79BFF'],TN=['Menthe','Safran','Grenade','Azur','Figue'];
@@ -2661,7 +2668,7 @@ const uid=n=>Array.from({length:n},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random()*2
 let AC;const SND={on:LS.get('son',true)};
 function ton(f,d=.15,t=0,y='triangle',g=.22){if(!SND.on)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain(),n=AC.currentTime+t;o.type=y;o.frequency.value=f;v.gain.setValueAtTime(g,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(AC.destination);o.start(n);o.stop(n+d)}catch{}}
 const son={buzz:t=>{const f=[523,392,659,330,587][t]||440;ton(f,.3,0,'square',.16);ton(f*1.5,.3,.1,'square',.12)},ok:()=>[523,659,784,1047].forEach((f,i)=>ton(f,.25,i*.09)),non:()=>{ton(196,.3,0,'sawtooth',.14);ton(147,.45,.16,'sawtooth',.14)},tic:()=>ton(880,.06,0,'sine',.15),fin:()=>{ton(330,.5,0,'square',.12);ton(262,.7,.25,'square',.12)},go:()=>{ton(440,.12);ton(660,.2,.12)},fete:()=>[523,523,523,698,880,784,698,880,1047].forEach((f,i)=>ton(f,.3,i*.14))};
-if(H.has('j'))joueur(H.get('j'),H.get('k'));else if(H.has('regie'))regie(H.get('regie'),H.get('s'),H.get('k'));else hote();
+if(location.hash=='#test')diagnostic();else if(H.has('j'))joueur(H.get('j'),H.get('k'));else if(H.has('regie'))regie(H.get('regie'),H.get('s'),H.get('k'));else hote();
 
 /* ===== ÉCRAN PUBLIC : il détient la partie ===== */
 function hote(){
@@ -2859,7 +2866,7 @@ function mini(ids,cb){PH.filter(p=>ids.includes(p.id)).forEach(p=>{const i=new I
 function ouvrir(){if(peer&&!peer.destroyed)return;let p;try{p=peer=new Peer(PID(salle),OPT)}catch{return}
  p.on('open',()=>{opened=true;if(S.r=='prep')draw()});p.on('connection',c=>{c.on('open',()=>{c.vu=Date.now();conns.push(c);env()});c.on('data',d=>{try{recu(c,d)}catch(e){console.error(e)}});c.on('close',()=>{conns=conns.filter(x=>x!==c);if(S.r=='prep')draw();env()})});
  p.on('disconnected',()=>setTimeout(()=>{if(!p.destroyed&&p.disconnected)try{p.reconnect()}catch{}},1500));p.on('error',e=>{if(e.type=='peer-unavailable'||e.type=='webrtc')return;opened=false;if(peer===p)peer=null;try{p.destroy()}catch{}setTimeout(ouvrir,3000)})}
-if(window.isSecureContext&&crypto.subtle)RELAIS.forEach(r=>{const par={},S0=sujet(kr);const t=Tuyau(r,kr,S0+'/h',(cid,d)=>{let c=par[cid];if(!c||!conns.includes(c)){c=par[cid]={vu:Date.now(),relais:true,send:o=>t.envoie(S0+'/'+cid,'h',o),close(){delete par[cid]}};conns.push(c);if(!['moi','regie'].includes(d?.t))c.send({t:'qui'})}try{recu(c,d)}catch(e){console.error(e)}})});
+if(window.isSecureContext&&crypto.subtle)RELAIS.forEach(r=>{const par={},S0=sujet(kr);const t=Tuyau(r,kr,S0+'/h',(cid,d)=>{if(d?.t=='allo')return t.envoie(S0+'/'+cid,'h',{t:'pong'});let c=par[cid];if(!c||!conns.includes(c)){c=par[cid]={vu:Date.now(),relais:true,send:o=>t.envoie(S0+'/'+cid,'h',o),close(){delete par[cid]}};conns.push(c);if(!['moi','regie'].includes(d?.t))c.send({t:'qui'})}try{recu(c,d)}catch(e){console.error(e)}})});
 setInterval(()=>{conns.filter(c=>Date.now()-c.vu>16000).forEach(c=>{try{c.close()}catch{}conns=conns.filter(x=>x!==c)})},4000);
 addEventListener('message',e=>{const d=e.data;if(!d||d.rg!==cle)return;rwin=e.source;vuR=Date.now();if(d.a)act(d.a,d.v,d.k);else if(d.mini)mini(d.mini,m=>rwin.postMessage({dt:1,...m},'*'));else env()});
 /* ---- photos en local ---- */
@@ -2902,14 +2909,15 @@ maj();ouvrir()}
 let wl;async function veille(){try{if(!wl||wl.released)wl=await navigator.wakeLock?.request('screen')}catch{}}
 
 /* ===== connexion d'un téléphone vers l'écran public ===== */
-function lien(code,k,hello,ondata,etat){let c=null,vu=0,essai=0,fin=()=>{};const voies=['d'];if(k&&window.isSecureContext&&crypto.subtle)RELAIS.forEach((_,i)=>voies.push(i));let v=Math.max(0,voies.indexOf(LS.get('voie','d'))),dit='';
+function lien(code,k,hello,ondata,etat){let c=null,vu=0,essai=0,fin=()=>{};const voies=['d'];if(k&&window.isSecureContext&&crypto.subtle)voies.push('r');let v=Math.max(0,voies.indexOf(LS.get('voie','d'))),dit='';
  const re=m=>{if(essai<0)return;essai=-1;const perdu=c;c=null;try{fin()}catch{}if(!perdu){if(m)dit=m;v=(v+1)%voies.length}etat(false,perdu?'Connexion perdue, on réessaie…':v?'On essaie un autre chemin…':dit||'Connexion difficile, nouvel essai…');setTimeout(go,perdu||v?300:2000)};
  const pret=x=>{c=x;vu=Date.now();LS.set('voie',voies[v]);etat(true,'')};
  function go(){const moi=essai=Date.now(),vieux=()=>moi!==essai,raté=m=>{if(!vieux())re(m)};const t=setTimeout(()=>{if(!c)raté()},v?9000:6500);
   if(voies[v]==='d'){const me=new Peer(OPT);fin=()=>{clearTimeout(t);me.destroy()};
    me.on('open',()=>{const x=me.connect(PID(code),{reliable:true});x.on('open',()=>{if(vieux())return;pret(x);x.send(hello())});x.on('data',d=>{if(vieux())return;vu=Date.now();if(d?.t!='pong')ondata(d)});x.on('close',()=>raté())});
    me.on('error',e=>raté(e.type=='peer-unavailable'?'La salle '+code+' ne répond pas. L\'écran du jeu est-il ouvert ?':''))}
-  else{const S0=sujet(k),cid=alea(10);let w;const tu=Tuyau(RELAIS[voies[v]],k,S0+'/'+cid,(_,d)=>{if(vieux())return;vu=Date.now();if(!c)pret({send:o=>tu.envoie(S0+'/h',cid,o)});if(d?.t=='qui')return c.send(hello());if(d?.t!='pong')ondata(d)},()=>{tu.envoie(S0+'/h',cid,hello());w=setInterval(()=>{c?clearInterval(w):tu.envoie(S0+'/h',cid,hello())},2500)},()=>raté());fin=()=>{clearTimeout(t);clearInterval(w);tu.ferme()}}}
+  else{const S0=sujet(k),cid=alea(10),tus=[];let ko=0;fin=()=>{clearTimeout(t);tus.forEach(x=>x.ferme())};
+   RELAIS.forEach((r,i)=>{const tu=tus[i]=Tuyau(r,k,S0+'/'+cid,(_,d)=>{if(vieux())return;if(!c){tus.forEach(x=>{if(x!==tu)x.ferme()});tus.length=0;tus.push(tu);tu.choisi=true;pret({send:o=>tu.envoie(S0+'/h',cid,o)});return c.send(hello())}if(!tu.choisi)return;vu=Date.now();if(d?.t=='qui')return c.send(hello());if(d?.t!='pong')ondata(d)},()=>tu.envoie(S0+'/h',cid,{t:'allo'}),()=>{if(vieux())return;if(tu.choisi||(!c&&++ko>=RELAIS.length))raté()})})}}
  setInterval(()=>{if(c){if(Date.now()-vu>12000)re('Connexion perdue, on réessaie…');else try{c.send({t:'ping'})}catch{}}},4000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){veille();if(c)try{c.send({t:'ping'})}catch{}}});
  addEventListener('pointerdown',veille);go();return d=>{try{c?.send(d);return !!c}catch{return false}}}
