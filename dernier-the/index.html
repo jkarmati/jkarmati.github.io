@@ -5047,6 +5047,11 @@ ${chat(960, 690, 1.05, "#E07A1F")}<g transform="translate(905 790)"><path d="M0 
         o.note = "La partie est terminée. Pour recommencer : « Accueil » sur l'écran du jeu.";
         return o;
       }
+      if (perdue()) {
+        o.note = S.r == "photos" ? "Cette photo n'est pas sur cet ordinateur." : "Cette question n'existe plus.";
+        add2("sauter", "Manche suivante", "go", null, " ");
+        return o;
+      }
       const nxt = () => add2("suivant", S.i + 1 < nb() ? "Suite" : S.r.startsWith("baya") ? "Choisir un cadeau" : "Manche suivante", "go", null, " "), x = item();
       if (S.ph == "intro") {
         o.note = B(R[1]);
@@ -5215,6 +5220,7 @@ ${chat(960, 690, 1.05, "#E07A1F")}<g transform="translate(905 790)"><path d="M0 
       return q.createSvgTag({ cellSize: 4, margin: 12, scalable: true });
     }
     const base = () => location.protocol.startsWith("http") && !window.PRIVE ? location.href.split("#")[0] : window.PUBURL || PUB, lienJ = () => base() + "#j=" + salle, lienR = () => base() + "#regie=" + cle + "&s=" + salle;
+    const perdue = () => /^(oeil|pays|choc|photos|bobard|nez|cuisine|baya\d)$/.test(S.r) && !["intro", "cadeau", "ouvert"].includes(S.ph) && !item();
     let sur2 = false;
     let veil = !["accueil", "prep"].includes(S.r);
     const ouEnEst = () => S.r == "podium" ? "terminée" : B(RONDES[S.r] ? RONDES[S.r][0] : "");
@@ -5222,6 +5228,7 @@ ${chat(960, 690, 1.05, "#E07A1F")}<g transform="translate(905 790)"><path d="M0 
       var _a2;
       const x = item(), r = S.r;
       if (veil) return `<div class="acc"><div class="tr">${T().map((t, i) => verre(COL[i], Math.min(0.9, 0.15 + t.s / Math.max(20, ...T().map((z) => z.s)) * 0.75))).join("")}</div><h1>Le Dernier Thé de l'année</h1><p>Une partie est enregistrée : ${esc(ouEnEst())}. ${T().map((t) => esc(t.n) + " " + t.s).join(", ")}</p><button class="gros" data-u="reprend">Reprendre cette partie</button><button class="sec" data-u="neuve">${sur2 ? "Oui, effacer les scores" : "Nouvelle partie"}</button>${formCode()}</div>`;
+      if (perdue()) return `<div class="q"><h2>${r == "photos" ? "Photo introuvable sur cet ordinateur" : "Question introuvable"}</h2></div>`;
       if (r == "accueil") return `<div class="acc"><div class="tr">${verre(COL[0], 0.8)}${verre(COL[1], 0.62)}${verre(COL[2], 0.72)}</div><h1>Le Dernier Thé de l'année</h1><p>Le grand jeu du réveillon</p><button class="gros" data-a="prep">Créer une partie sur cet écran</button>${formCode()}</div>`;
       if (r == "prep") return prep();
       if (r == "podium") {
@@ -5356,7 +5363,14 @@ ${chat(960, 690, 1.05, "#E07A1F")}<g transform="translate(905 790)"><path d="M0 
       const st = $("#st");
       st.className = veil ? "stage r-accueil" : "stage r-" + S.r.replace(/\d/, "") + " p-" + S.ph;
       const f = ((_a2 = document.activeElement) == null ? void 0 : _a2.id) == "an" ? $("#an").value : null;
-      st.innerHTML = scene().replace(/ ([?!:;»])/g, " $1").replace(/« /g, "« ").replace(/(\d) (\d{3})(?!\d)(?=[^<>]*<)/g, "$1 $2") + (veil || ["accueil", "prep", "podium", "finale"].includes(S.r) || S.ph == "voir" ? "" : eqs());
+      let sc;
+      try {
+        sc = scene();
+      } catch (e) {
+        console.error(e);
+        sc = `<div class="q"><h2>Cette page ne s'affiche pas. Passez à la suite.</h2></div>`;
+      }
+      st.innerHTML = sc.replace(/ ([?!:;»])/g, " $1").replace(/« /g, "« ").replace(/(\d) (\d{3})(?!\d)(?=[^<>]*<)/g, "$1 $2") + (veil || ["accueil", "prep", "podium", "finale"].includes(S.r) || S.ph == "voir" ? "" : eqs());
       if (f != null && $("#an")) {
         $("#an").value = f;
         $("#an").focus();
@@ -5496,6 +5510,10 @@ ${chat(960, 690, 1.05, "#E07A1F")}<g transform="translate(905 790)"><path d="M0 
       setTimeout(() => c.remove(), 4600);
     }
     function pv(c) {
+      if (perdue()) {
+        const p2 = pl(c.pid);
+        if (p2) return { t: "v", teams: T().map((t, i) => ({ n: t.n, c: COL[i], s: t.s })), k: S.n, me: { n: p2.n, t: p2.t }, m: "attente", msg: "Regardez l'écran" };
+      }
       const p = pl(c.pid), o = { t: "v", teams: T().map((t, i) => ({ n: t.n, c: COL[i], s: t.s })), k: S.n };
       if (!p) {
         o.roster = S.roster.map((x2) => ({ id: x2.id, n: x2.n, t: x2.t, pris: conns.some((y) => y !== c && y.pid === x2.id) }));
@@ -5770,6 +5788,11 @@ ${chat(960, 690, 1.05, "#E07A1F")}<g transform="translate(905 790)"><path d="M0 
       });
       const sup = LS.get("suppr", []);
       PH = [...l, ...PV.photos.filter((p) => !l.some((x) => x.id === p.id) && !sup.includes(p.id))];
+      if (S.r == "photos" && S.ids) {
+        const av = S.ids.slice(0, S.i).filter((i) => PH.some((p) => p.id === i)).length;
+        S.ids = S.ids.filter((i) => PH.some((p) => p.id === i));
+        S.i = Math.min(av, Math.max(0, S.ids.length - 1));
+      }
       maj();
     }
     try {
